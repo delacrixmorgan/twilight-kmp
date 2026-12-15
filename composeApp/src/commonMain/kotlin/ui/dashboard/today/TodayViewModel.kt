@@ -143,7 +143,7 @@ class TodayViewModel(
                     it.copy(
                         offsetInMinutes = action.offsetInMinutes,
                         formattedOffSetInMinutes = "+ ${formatOffSetInMinutes(action.offsetInMinutes)}",
-                        isFirstItemVisible = state.value.isFirstItemVisible,
+                        isFirstItemVisible = action.isFirstItemVisible,
                     )
                 }
             }

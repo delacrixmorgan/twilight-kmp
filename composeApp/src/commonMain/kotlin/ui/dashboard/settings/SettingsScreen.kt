@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -62,51 +64,56 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(24.dp))
-        Text("Settings", style = AppTypography.headlineMedium)
-        Spacer(Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
+        Column(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            ListView(
-                data = listOf(
-                    { Theme { onAction(SettingsAction.ToggleThemeVisibility(show = true)) } },
-                    { DateFormat { onAction(SettingsAction.ToggleDateFormatVisibility(show = true)) } },
-                    { LocationFormat { onAction(SettingsAction.ToggleLocationFormatVisibility(show = true)) } },
-                ),
-                divider = { HorizontalDivider() }
+            Spacer(Modifier.height(24.dp))
+            Text("Settings", style = AppTypography.headlineMedium)
+            Spacer(Modifier.height(12.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                ListView(
+                    data = listOf(
+                        { Theme { onAction(SettingsAction.ToggleThemeVisibility(show = true)) } },
+                        { DateFormat { onAction(SettingsAction.ToggleDateFormatVisibility(show = true)) } },
+                        { LocationFormat { onAction(SettingsAction.ToggleLocationFormatVisibility(show = true)) } },
+                    ),
+                    divider = { HorizontalDivider() }
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+            ) {
+                ListView(
+                    data = listOf(
+                        { AppInfo { onAction(SettingsAction.OpenAppInfo) } },
+                        { PrivacyPolicy { onAction(SettingsAction.OpenPrivacyPolicy) } },
+                        { SendFeedback { onAction(SettingsAction.OpenSendFeedback) } },
+                        { RateUs { onAction(SettingsAction.OpenRateUs) } },
+                    ),
+                    divider = { HorizontalDivider() }
+                )
+            }
+            Spacer(Modifier.height(32.dp))
+
+            Image(painter = painterResource(Res.drawable.ic_logo_foreground), "Twilight Logo")
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                stringResource(Res.string.app_name) + " " + state.version,
+                style = MaterialTheme.typography.labelLarge
             )
+
+            Spacer(Modifier.height(8.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            ListView(
-                data = listOf(
-                    { AppInfo { onAction(SettingsAction.OpenAppInfo) } },
-                    { PrivacyPolicy { onAction(SettingsAction.OpenPrivacyPolicy) } },
-                    { SendFeedback { onAction(SettingsAction.OpenSendFeedback) } },
-                    { RateUs { onAction(SettingsAction.OpenRateUs) } },
-                ),
-                divider = { HorizontalDivider() }
-            )
-        }
-        Spacer(Modifier.height(32.dp))
-
-        Image(painter = painterResource(Res.drawable.ic_logo_foreground), "Twilight Logo")
-
-        Spacer(Modifier.height(8.dp))
-
-        Text(
-            stringResource(Res.string.app_name) + " " + state.version,
-            style = MaterialTheme.typography.labelLarge
-        )
-
-        Spacer(Modifier.height(8.dp))
     }
 
     val themeBottomSheetState = rememberModalBottomSheetState(initialDetent = Hidden)

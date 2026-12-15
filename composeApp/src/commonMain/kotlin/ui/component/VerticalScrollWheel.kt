@@ -6,31 +6,31 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
-import ui.dashboard.today.TodayViewModel.Companion.SCROLL_WHEEL_PAGE_SIZE
 
+/**
+ * Bounded at the top (index 0 = no offset) and effectively endless at the bottom.
+ * Each tick is derived purely from its index, so a virtually unbounded item count
+ * is used instead of paging, which avoids the list end being hit during fast flings.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun VerticalScrollWheel(
     modifier: Modifier,
     listState: LazyListState,
     onScrolled: (Int, Boolean) -> Unit,
-    buffer: Int = 2,
 ) {
-    val items = remember { mutableStateListOf<Int>() }
+    val currentOnScrolled by rememberUpdatedState(onScrolled)
 
     LazyColumn(
         modifier = modifier,
@@ -39,7 +39,7 @@ fun VerticalScrollWheel(
         state = listState,
         flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
     ) {
-        items(items, key = { it }) { index ->
+        items(count = Int.MAX_VALUE) { index ->
             val width = if (index % 3 == 0) 32.dp else 16.dp
             HorizontalDivider(
                 Modifier.width(width),
@@ -48,32 +48,9 @@ fun VerticalScrollWheel(
         }
     }
 
-    val listStateListener: State<InfiniteListContent> = remember {
-        derivedStateOf {
-            val layoutInfo = listState.layoutInfo
-            val totalItemsNumber = layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) + 1
-
-            InfiniteListContent(
-                firstVisibleIndex = listState.firstVisibleItemIndex,
-                isFirstItemVisible = listState.firstVisibleItemIndex == 0,
-                reachedBottom = lastVisibleItemIndex > (totalItemsNumber - buffer)
-            )
-        }
-    }
-
     LaunchedEffect(listState) {
-        snapshotFlow { listStateListener.value }
+        snapshotFlow { listState.firstVisibleItemIndex }
             .distinctUntilChanged()
-            .collect { content ->
-                onScrolled(content.firstVisibleIndex, content.isFirstItemVisible)
-                if (content.reachedBottom) items.addAll((items.size..items.size + SCROLL_WHEEL_PAGE_SIZE))
-            }
+            .collect { index -> currentOnScrolled(index, index == 0) }
     }
 }
-
-private data class InfiniteListContent(
-    val firstVisibleIndex: Int,
-    val isFirstItemVisible: Boolean,
-    val reachedBottom: Boolean,
-)

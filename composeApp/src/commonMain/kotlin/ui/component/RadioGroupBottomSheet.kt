@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +34,12 @@ import com.composables.core.Scrim
 import com.composables.core.Sheet
 import ui.theme.AppTypography
 
+/**
+ * Material 3 caps bottom sheets at 640dp so they don't stretch across wide windows
+ * (unfolded foldables, tablets, landscape).
+ */
+private val SheetMaxWidth = 640.dp
+
 @Composable
 internal fun RadioGroupBottomSheet(
     sheetState: ModalBottomSheetState,
@@ -42,13 +53,18 @@ internal fun RadioGroupBottomSheet(
     ModalBottomSheet(state = sheetState, onDismiss = onDismissed) {
         Scrim()
         Sheet(
-            Modifier
-                .fillMaxWidth()
-                .background(
-                    color = MaterialTheme.colorScheme.background,
-                    shape = RoundedCornerShape(32.dp)
-                )
-                .padding(WindowInsets.navigationBars.only(WindowInsetsSides.Vertical).asPaddingValues()),
+            modifier = Modifier
+                // Keep the sheet clear of the status bar, side navigation bars and display cutouts.
+                // This padding sits outside the background, so taps on it fall through to the scrim.
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                // widthIn must come before fillMaxWidth, otherwise the cap is ignored.
+                // The sheet container uses TopCenter alignment, so the capped sheet is centered.
+                .widthIn(max = SheetMaxWidth)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            backgroundColor = MaterialTheme.colorScheme.background,
+            // The bottom inset stays inside the background so the sheet still reaches the bottom edge.
+            contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues(),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -68,13 +84,21 @@ internal fun RadioGroupBottomSheet(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     style = AppTypography.titleLarge
                 )
-                RadioGroup(
-                    initialIndex = selectedIndex,
-                    options = items,
-                    onSelected = { index, _ ->
-                        onSelected(items[index])
-                    }
-                )
+                // Only the options scroll, so the title and Done button stay visible on short windows
+                // (landscape, foldable cover screens).
+                Box(
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    RadioGroup(
+                        initialIndex = selectedIndex,
+                        options = items,
+                        onSelected = { index, _ ->
+                            onSelected(items[index])
+                        }
+                    )
+                }
 
                 Button(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

@@ -7,6 +7,8 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.sql.delight)
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 repositories {
@@ -58,6 +60,10 @@ kotlin {
             implementation(libs.koin.composeVM)
             implementation(libs.sqldelight.coroutines.extensions)
 
+            // Firebase
+            implementation(libs.gitlive.firebase.app)
+            implementation(libs.gitlive.firebase.crashlytics)
+
             // Compose
             implementation(project.dependencies.platform(libs.compose.bom))
             implementation(compose.runtime)
@@ -67,6 +73,8 @@ kotlin {
             implementation(compose.components.resources)
             implementation(compose.components.uiToolingPreview)
             implementation(compose.materialIconsExtended)
+            implementation(libs.compose.material3.adaptive)
+            implementation(libs.compose.material3.adaptive.navigation.suite)
             implementation(libs.composable.core)
 
             // AndroidX
@@ -83,7 +91,11 @@ kotlin {
 
 android {
     namespace = "com.delacrixmorgan.twilight.android"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
     sourceSets["main"].res.srcDirs("src/androidMain/res")
@@ -98,6 +110,10 @@ android {
 
         buildConfigField("int", "VERSION_CODE", versionCode.toString())
         buildConfigField("String", "VERSION_NAME", "\"${versionName}\"")
+
+        // Crashlytics starts from a ContentProvider before Application.onCreate,
+        // so collection is gated via the manifest rather than in code.
+        manifestPlaceholders["crashlyticsCollectionEnabled"] = "true"
     }
     packaging {
         resources {
@@ -105,6 +121,9 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            manifestPlaceholders["crashlyticsCollectionEnabled"] = "false"
+        }
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true

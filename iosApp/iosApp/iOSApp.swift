@@ -5,6 +5,7 @@ import ComposeApp
 struct iOSApp: App {
 
     init() {
+        CrashReportingKt.doInitCrashReporting()
         KoinKt.doInitKoin()
     }
 
