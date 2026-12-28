@@ -20,6 +20,8 @@ sqlDelight = "2.4.1" # https://github.com/cashapp/sqldelight/releases
 kermit = "2.2.1" # https://github.com/touchlab/Kermit/releases
 gitliveFirebase = "3.0.0" # https://github.com/GitLiveApp/firebase-kotlin-sdk/releases
 googleServices = "4.6.0" # https://maven.google.com/web/index.html#com.google.gms:google-services
+kotlinx-coroutines = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines/releases
+jsJodaTimezone = "2.23.0" # Last release compatible with the @js-joda/core 3.2.0 pinned by kotlinx-datetime 0.8.0 (2.24+ needs core 5.7+)
 firebaseCrashlyticsGradle = "3.0.8" # https://maven.google.com/web/index.html#com.google.firebase:firebase-crashlytics-gradle
 
 [libraries]
@@ -38,6 +40,7 @@ koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koinBoM" }
 koin-core = { module = "io.insert-koin:koin-core" }
 koin-android = { module = "io.insert-koin:koin-android" }
 koin-composeVM = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koinBoM" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 koin-test = { module = "io.insert-koin:koin-test", version.ref = "koinBoM" }
 sqldelight-android = { module = "app.cash.sqldelight:android-driver", version.ref = "sqlDelight" }

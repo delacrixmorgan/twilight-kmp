@@ -1,7 +1,12 @@
 package ui.component
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,13 +36,23 @@ fun VerticalScrollWheel(
     onScrolled: (Int, Boolean) -> Unit,
 ) {
     val currentOnScrolled by rememberUpdatedState(onScrolled)
+    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
 
     LazyColumn(
-        modifier = modifier,
+        // Lists only scroll by touch or mouse wheel. The list consumes touch drags itself,
+        // so this only ever sees the mouse.
+        modifier = modifier.draggable(
+            state = rememberDraggableState { delta -> listState.dispatchRawDelta(-delta) },
+            orientation = Orientation.Vertical,
+            onDragStarted = { listState.stopScroll(MutatePriority.UserInput) },
+            onDragStopped = { velocity ->
+                listState.scroll { with(flingBehavior) { performFling(-velocity) } }
+            },
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
         horizontalAlignment = Alignment.End,
         state = listState,
-        flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+        flingBehavior = flingBehavior
     ) {
         items(count = Int.MAX_VALUE) { index ->
             val width = if (index % 3 == 0) 32.dp else 16.dp

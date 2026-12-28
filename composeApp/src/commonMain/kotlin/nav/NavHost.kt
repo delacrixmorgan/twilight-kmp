@@ -1,6 +1,7 @@
 package nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -19,7 +20,10 @@ import ui.form.zone.SelectZoneScreen
 import ui.form.zone.SelectZoneViewModel
 
 @Composable
-fun TwilightNavHost(navHostController: NavHostController = rememberNavController()) {
+fun TwilightNavHost(
+    navHostController: NavHostController = rememberNavController(),
+    onNavHostReady: suspend (NavHostController) -> Unit = {},
+) {
     NavHost(
         navController = navHostController,
         startDestination = Routes.Dashboard
@@ -27,6 +31,7 @@ fun TwilightNavHost(navHostController: NavHostController = rememberNavController
         composable<Routes.Dashboard> { DashboardScreen(navHostController) }
         formGraph(navHostController)
     }
+    LaunchedEffect(navHostController) { onNavHostReady(navHostController) }
 }
 
 fun NavGraphBuilder.formGraph(navHostController: NavHostController) {

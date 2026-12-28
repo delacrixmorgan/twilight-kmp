@@ -2,8 +2,6 @@ package di
 
 import com.delacrixmorgan.twilight.TwilightDatabase
 import data.kairos.KairosRepository
-import data.location.LocationRepository
-import data.location.LocationRepositoryImpl
 import data.locationform.LocationFormRepository
 import data.locationform.LocationFormRepositoryImpl
 import data.preferences.PreferencesRepository
@@ -50,7 +48,6 @@ fun serviceModule() = module {
 fun repositoryModule() = module {
     single<KairosRepository> { KairosRepository() }
     single<PreferencesRepository> { PreferencesRepositoryImpl() }
-    single<LocationRepository> { LocationRepositoryImpl() }
     single<LocationFormRepository> { LocationFormRepositoryImpl() }
 }
 

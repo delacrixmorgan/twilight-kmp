@@ -2,6 +2,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import com.delacrixmorgan.twilight.TwilightDatabase
+import data.location.LocationRepository
+import data.location.LocationRepositoryImpl
 import data.utils.LocalDataStore
 import di.TwilightDatabaseWrapper
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -23,6 +25,7 @@ actual fun platformModule() = module {
         val driver = NativeSqliteDriver(TwilightDatabase.Schema, "twilight.db")
         TwilightDatabaseWrapper(TwilightDatabase(driver))
     }
+    single<LocationRepository> { LocationRepositoryImpl() }
 }
 
 @OptIn(ExperimentalForeignApi::class)

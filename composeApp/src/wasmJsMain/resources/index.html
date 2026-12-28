@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Twilight - Timezone Tracker</title>
+    <style>
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: #FFF8F5;
+            color: #231A12;
+        }
+
+        #loading {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 24px;
+            padding: 24px;
+            box-sizing: border-box;
+            background: inherit;
+            font-family: system-ui, sans-serif;
+            text-align: center;
+        }
+
+        #sun {
+            width: 96px;
+            height: 96px;
+            border-radius: 50%;
+            background: linear-gradient(#FFC20E 50%, #FF9C1A 50% 62%, #FF5A1F 62% 75%, #8F3A22 75% 87%, #5A2A24 87%);
+            animation: pulse 1.6s ease-in-out infinite alternate;
+        }
+
+        .failed #sun {
+            animation: none;
+        }
+
+        @keyframes pulse {
+            to { opacity: 0.5; }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            html, body {
+                background: #1A120A;
+                color: #F1DFD2;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #sun {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="loading" role="status">
+        <div id="sun"></div>
+        <div id="loading-message">Loading Twilight…</div>
+    </div>
+    <script>
+        // Browsers without WebAssembly garbage collection fail to start the app at all.
+        function onStartupError() {
+            const loading = document.getElementById("loading");
+            if (!loading) return;
+            loading.className = "failed";
+            document.getElementById("loading-message").textContent =
+                "Twilight couldn't start. Check your connection, or try the latest version of Chrome, Edge, Firefox or Safari.";
+        }
+        window.addEventListener("error", onStartupError, true);
+        window.addEventListener("unhandledrejection", onStartupError);
+    </script>
+    <script src="composeApp.js"></script>
+</body>
+</html>

@@ -28,13 +28,12 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ui.component.navigationIcon.NavigationBackIcon
-import ui.keyboardShownState
+import ui.ClearFocusOnKeyboardHidden
 import ui.theme.DefaultColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,8 +43,7 @@ fun SetupNameScreen(
     onAction: (SetupNameAction) -> Unit
 ) {
     val scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val localFocusManager = LocalFocusManager.current
-    if (!keyboardShownState().value) localFocusManager.clearFocus()
+    ClearFocusOnKeyboardHidden()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {

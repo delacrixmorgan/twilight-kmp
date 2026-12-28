@@ -30,7 +30,7 @@ class SetupNameViewModel(
                         locationName = location.label ?: "",
                         regionName = (location.regionName ?: "").ifBlank { getFallbackRegionName() ?: "" },
                         isEditMode = location.isEditMode,
-                        continueButtonEnabled = state.value.locationName.isNotBlank()
+                        continueButtonEnabled = !location.label.isNullOrBlank()
                     )
                 }
             }

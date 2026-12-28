@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -11,6 +12,9 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
 }
 
+val appVersionCode = 17
+val appVersionName = "2026.03"
+
 repositories {
     google()
     mavenCentral()
@@ -21,6 +25,26 @@ sqldelight {
         create("TwilightDatabase") {
             packageName.set("com.delacrixmorgan.twilight")
         }
+    }
+}
+
+// Android and iOS read their version from the installed app; the web has no equivalent.
+val generateWebAppVersion by tasks.registering {
+    val versionCode = appVersionCode
+    val versionName = appVersionName
+    val outputDir = layout.buildDirectory.dir("generated/webAppVersion/kotlin")
+    inputs.property("versionCode", versionCode)
+    inputs.property("versionName", versionName)
+    outputs.dir(outputDir)
+    doLast {
+        outputDir.get().file("WebAppVersion.kt").asFile.writeText(
+            """
+            internal object WebAppVersion {
+                const val CODE = "$versionCode"
+                const val NAME = "$versionName"
+            }
+            """.trimIndent() + "\n"
+        )
     }
 }
 
@@ -41,13 +65,28 @@ kotlin {
         }
     }
 
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        outputModuleName.set("composeApp")
+        browser {
+            commonWebpackConfig {
+                outputFileName = "composeApp.js"
+            }
+        }
+        binaries.executable()
+    }
+
     sourceSets {
         androidMain.dependencies {
+            implementation(libs.gitlive.firebase.app)
+            implementation(libs.gitlive.firebase.crashlytics)
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.koin.android)
             implementation(libs.sqldelight.android)
         }
         iosMain.dependencies {
+            implementation(libs.gitlive.firebase.app)
+            implementation(libs.gitlive.firebase.crashlytics)
             implementation(libs.sqldelight.native)
         }
         commonMain.dependencies {
@@ -59,10 +98,6 @@ kotlin {
             implementation(libs.koin.core)
             implementation(libs.koin.composeVM)
             implementation(libs.sqldelight.coroutines.extensions)
-
-            // Firebase
-            implementation(libs.gitlive.firebase.app)
-            implementation(libs.gitlive.firebase.crashlytics)
 
             // Compose
             implementation(project.dependencies.platform(libs.compose.bom))
@@ -82,11 +117,26 @@ kotlin {
             implementation(libs.androidx.navigation.compose)
             implementation(libs.androidx.datastore.preference)
         }
+        wasmJsMain {
+            kotlin.srcDir(generateWebAppVersion)
+            dependencies {
+                // Without this kotlinx-datetime only knows UTC in the browser.
+                implementation(npm("@js-joda/timezone", libs.versions.jsJodaTimezone.get()))
+            }
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.koin.test)
         }
+        wasmJsTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
+}
+
+// com.composables bundles 77 MB of fonts for a theme the app doesn't use, so no page ever requests them.
+tasks.named<Sync>("wasmJsBrowserDistribution") {
+    exclude("composeResources/com.composables.*/font/**")
 }
 
 android {
@@ -105,8 +155,8 @@ android {
         applicationId = "com.delacrixmorgan.twilight.android"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 17
-        versionName = "2026.03"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         buildConfigField("int", "VERSION_CODE", versionCode.toString())
         buildConfigField("String", "VERSION_NAME", "\"${versionName}\"")

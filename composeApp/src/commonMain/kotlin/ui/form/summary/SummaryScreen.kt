@@ -21,13 +21,11 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import data.utils.localTime
 import ui.component.ListItemRow
 import ui.component.navigationIcon.NavigationBackIcon
-import ui.keyboardShownState
 import ui.theme.DefaultColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,8 +35,6 @@ fun SummaryScreen(
     onAction: (SummaryAction) -> Unit
 ) {
     val scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val localFocusManager = LocalFocusManager.current
-    if (!keyboardShownState().value) localFocusManager.clearFocus()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {

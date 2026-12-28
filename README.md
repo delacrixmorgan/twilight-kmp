@@ -49,6 +49,8 @@ In the meantime, go time travel!
 
 [Google Play Store - Twilight Timezone Tracker](https://play.google.com/store/apps/details?id=com.delacrixmorgan.twilight.android)
 
+[Try it in your browser](https://delacrixmorgan.github.io/twilight-kmp/)
+
 ## Nerdy Stats
 
 - Kotlin Multiplatform
@@ -57,6 +59,25 @@ In the meantime, go time travel!
 - Navigation - Compose Navigation
 - Local Storage - Data Store, SQL Delight
 - Logging - Kermit
+
+## Web
+
+The web version is the same Compose app, compiled to WebAssembly.
+
+Run it locally:
+
+```bash
+./gradlew :composeApp:wasmJsBrowserDevelopmentRun
+```
+
+Run the tests in headless Chrome. If Chrome isn't installed, point `CHROME_BIN` to another Chromium browser:
+
+```bash
+./gradlew :composeApp:wasmJsBrowserTest
+```
+
+To publish it, open **Actions > Deploy web app > Run workflow** on GitHub and pick the `main` branch. It runs the tests, builds the
+site and deploys it to GitHub Pages. It never runs by itself.
 
 ## Screenshots
 

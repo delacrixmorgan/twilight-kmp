@@ -27,6 +27,22 @@ Link to privacy policy of third party service providers used by the app
 * [Google Play Services](https://www.google.com/policies/privacy/)
 * [Firebase Analytics](https://firebase.google.com/policies/analytics)
 
+**Web Version**
+
+The web version keeps your locations and settings in your browser's local storage. A location that
+you haven't finished adding is kept until you close the tab. None of this is sent to me, and you can
+remove it by clearing the site's data in your browser. The web version does not use Google Play
+Services or Firebase, and it does not collect the Log Data described below.
+
+Two other companies receive your IP address and basic browser information when your browser downloads
+files from them:
+
+* [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+  hosts the web version on GitHub Pages and logs visitors' IP addresses for security purposes.
+* [Google Fonts](https://developers.google.com/fonts/faq/privacy) provides the characters that the
+  app's own fonts don't have, such as emoji and Chinese characters. It is only contacted when one
+  has to be shown. The request says which group of characters is needed, not what you typed.
+
 **Log Data**
 
 I want to inform you that whenever you use my Service, in a case of an error in the app I collect
