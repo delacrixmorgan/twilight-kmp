@@ -24,6 +24,9 @@ sqldelight {
     databases {
         create("TwilightDatabase") {
             packageName.set("com.delacrixmorgan.twilight")
+            // One .db per released schema, so verifySqlDelightMigration can check each .sqm against it.
+            schemaOutputDirectory.set(file("src/commonMain/sqldelight/databases"))
+            verifyMigrations.set(true)
         }
     }
 }

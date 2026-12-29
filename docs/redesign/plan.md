@@ -21,10 +21,10 @@ How to build [`design.md`](design.md) in the app, in ten phases. The app builds 
 
 | # | Decision | Needed by | Suggested |
 |---|---|---|---|
-| 1 | OK to download Red Hat Display from Google Fonts (3 files, SIL Open Font License)? | Phase 0 | Yes. Lato, already in the app, is the fallback, but the numerals would look different. |
+| 1 | OK to download Red Hat Display from Google Fonts (3 files, SIL Open Font License)? | Phase 0 | **Decided 29 December 2026: yes, added.** Lato, already in the app, is the fallback, but the numerals would look different. |
 | 2 | Show people by **name** by default? The app shows the place today, so anyone who never changed that setting would see names after updating. | Phase 5 | Yes. Every saved person already has a name, and anyone who did choose keeps their choice. |
 | 3 | Is a custom place name still needed when adding someone? | Phase 4 | No. Saved ones are kept, and picking "Penang" in search will show Penang. |
-| 4 | Follow the phone's 12- or 24-hour setting by default? The app always starts at 24-hour today, so anyone on a 12-hour phone who never touched that setting would see it change. | Phase 1 | Yes. Anyone who did choose keeps their choice. Mention it in the release notes. |
+| 4 | Follow the phone's 12- or 24-hour setting by default? The app always starts at 24-hour today, so anyone on a 12-hour phone who never touched that setting would see it change. | Phase 1 | **Decided 29 December 2026: yes.** Anyone who did choose keeps their choice. Mention it in the release notes. |
 
 Three other things only Morgan can do:
 
