@@ -4,51 +4,78 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import twilight.composeapp.generated.resources.Res
-import twilight.composeapp.generated.resources.lato_bold
-import twilight.composeapp.generated.resources.lato_regular
-import twilight.composeapp.generated.resources.league_spartan_semibold
+import twilight.composeapp.generated.resources.red_hat_display_medium
+import twilight.composeapp.generated.resources.red_hat_display_regular
+import twilight.composeapp.generated.resources.red_hat_display_semibold
 
-val displayFontFamily: FontFamily
-    @Composable
-    get() = FontFamily(
-        Font(Res.font.league_spartan_semibold, weight = FontWeight.SemiBold),
-    )
+private const val TABULAR_DIGITS = "tnum"
+private const val LARGEST_GROWN_SIZE = 40f
 
-val bodyFontFamily: FontFamily
+private val redHatDisplay: FontFamily
     @Composable get() = FontFamily(
-        Font(Res.font.lato_bold, weight = FontWeight.Bold),
-        Font(Res.font.lato_regular, weight = FontWeight.Normal),
+        Font(Res.font.red_hat_display_regular, weight = FontWeight.Normal),
+        Font(Res.font.red_hat_display_medium, weight = FontWeight.Medium),
+        Font(Res.font.red_hat_display_semibold, weight = FontWeight.SemiBold),
     )
 
-val AppTypography: Typography
-    @Composable get() {
-        val baseline = Typography()
-        val displayFontFamily = displayFontFamily
-        val bodyFontFamily = bodyFontFamily
+/**
+ * Text in Red Hat Display, with digits all as wide as each other so times don't jitter.
+ *
+ * @param size at the system's normal text size; larger settings follow [grownSize]
+ * @param letterSpacing in em, as is [lineHeight]
+ */
+@Composable
+fun twilightTextStyle(
+    size: Int,
+    weight: FontWeight = FontWeight.Normal,
+    letterSpacing: Double = 0.0,
+    lineHeight: Double = 1.2,
+): TextStyle = TextStyle(
+    fontFamily = redHatDisplay,
+    fontWeight = weight,
+    fontSize = with(LocalDensity.current) { grownSize(size.toFloat(), size.sp.toDp().value).dp.toSp() },
+    fontFeatureSettings = TABULAR_DIGITS,
+    letterSpacing = letterSpacing.em,
+    lineHeight = lineHeight.em,
+)
 
-        return Typography(
-            displayLarge = baseline.displayLarge.copy(fontFamily = displayFontFamily),
-            displayMedium = baseline.displayMedium.copy(fontFamily = displayFontFamily),
-            displaySmall = baseline.displaySmall.copy(fontFamily = displayFontFamily),
-            headlineLarge = baseline.headlineLarge.copy(fontFamily = displayFontFamily),
-            headlineMedium = baseline.headlineMedium.copy(fontFamily = displayFontFamily),
-            headlineSmall = baseline.headlineSmall.copy(fontFamily = displayFontFamily),
-            titleLarge = baseline.titleLarge.copy(fontFamily = displayFontFamily),
-            titleMedium = baseline.titleMedium.copy(fontFamily = displayFontFamily),
-            titleSmall = baseline.titleSmall.copy(fontFamily = displayFontFamily),
-            bodyLarge = baseline.bodyLarge.copy(fontFamily = bodyFontFamily),
-            bodyMedium = baseline.bodyMedium.copy(fontFamily = bodyFontFamily),
-            bodySmall = baseline.bodySmall.copy(fontFamily = bodyFontFamily),
-            labelLarge = baseline.labelLarge.copy(fontFamily = bodyFontFamily, fontWeight = FontWeight.Bold),
-            labelMedium = baseline.labelMedium.copy(fontFamily = bodyFontFamily),
-            labelSmall = baseline.labelSmall.copy(fontFamily = bodyFontFamily),
-        )
-    }
+/**
+ * Text follows the system's text size until it reaches 40, and what's already that big stays as it
+ * is. So names can double while the big times hold still.
+ *
+ * @param systemSize what the system would make of [size]
+ */
+internal fun grownSize(size: Float, systemSize: Float): Float =
+    if (size >= LARGEST_GROWN_SIZE) size else systemSize.coerceAtMost(LARGEST_GROWN_SIZE)
+
+/** Material's own sizes, for the components and screens that still use them. */
+val AppTypography: Typography
+    @Composable get() = Typography(
+        displayLarge = twilightTextStyle(57, letterSpacing = -0.04, lineHeight = 1.12),
+        displayMedium = twilightTextStyle(45, letterSpacing = -0.04, lineHeight = 1.16),
+        displaySmall = twilightTextStyle(36, letterSpacing = -0.03, lineHeight = 1.22),
+        headlineLarge = twilightTextStyle(32, letterSpacing = -0.03, lineHeight = 1.25),
+        headlineMedium = twilightTextStyle(28, letterSpacing = -0.02, lineHeight = 1.29),
+        headlineSmall = twilightTextStyle(24, letterSpacing = -0.02, lineHeight = 1.33),
+        titleLarge = twilightTextStyle(22, FontWeight.Medium, lineHeight = 1.27),
+        titleMedium = twilightTextStyle(16, FontWeight.Medium, lineHeight = 1.5),
+        titleSmall = twilightTextStyle(14, FontWeight.Medium, lineHeight = 1.43),
+        bodyLarge = twilightTextStyle(16, FontWeight.Medium, lineHeight = 1.5),
+        bodyMedium = twilightTextStyle(14, FontWeight.Medium, lineHeight = 1.43),
+        bodySmall = twilightTextStyle(12, FontWeight.Medium, lineHeight = 1.33),
+        labelLarge = twilightTextStyle(14, FontWeight.SemiBold, lineHeight = 1.43),
+        labelMedium = twilightTextStyle(12, FontWeight.Medium, lineHeight = 1.33),
+        labelSmall = twilightTextStyle(11, FontWeight.Medium, lineHeight = 1.45),
+    )
 
 val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),

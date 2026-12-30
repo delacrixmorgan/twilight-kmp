@@ -10,7 +10,7 @@ import androidx.compose.ui.graphics.Color
 
 @Composable
 fun NavigationBackIcon(
-    tint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    tint: Color = MaterialTheme.colorScheme.onBackground,
     onClick: () -> Unit,
 ) {
     IconButton(onClick = onClick) {

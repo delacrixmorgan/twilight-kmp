@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 fun IconButton(
     imageVector: ImageVector,
     contentDescription: String,
-    tint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    tint: Color = MaterialTheme.colorScheme.onBackground,
     onClicked: () -> Unit,
 ) {
     IconButton(onClick = { onClicked() }) {

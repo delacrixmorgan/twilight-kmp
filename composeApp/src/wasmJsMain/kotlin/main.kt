@@ -15,9 +15,9 @@ import nav.bindToBrowserHistory
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.preloadFont
 import twilight.composeapp.generated.resources.Res
-import twilight.composeapp.generated.resources.lato_bold
-import twilight.composeapp.generated.resources.lato_regular
-import twilight.composeapp.generated.resources.league_spartan_semibold
+import twilight.composeapp.generated.resources.red_hat_display_medium
+import twilight.composeapp.generated.resources.red_hat_display_regular
+import twilight.composeapp.generated.resources.red_hat_display_semibold
 import kotlin.time.Duration.Companion.seconds
 
 private val FontTimeout = 5.seconds
@@ -40,13 +40,13 @@ fun main() {
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 private fun fontsReady(): Boolean {
-    val title by preloadFont(Res.font.league_spartan_semibold, FontWeight.SemiBold)
-    val body by preloadFont(Res.font.lato_regular, FontWeight.Normal)
-    val bodyBold by preloadFont(Res.font.lato_bold, FontWeight.Bold)
+    val regular by preloadFont(Res.font.red_hat_display_regular, FontWeight.Normal)
+    val medium by preloadFont(Res.font.red_hat_display_medium, FontWeight.Medium)
+    val semiBold by preloadFont(Res.font.red_hat_display_semibold, FontWeight.SemiBold)
     var timedOut by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(FontTimeout)
         timedOut = true
     }
-    return timedOut || (title != null && body != null && bodyBold != null)
+    return timedOut || (regular != null && medium != null && semiBold != null)
 }

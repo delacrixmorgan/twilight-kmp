@@ -74,7 +74,7 @@ internal fun RadioGroupBottomSheet(
                     DragIndication(
                         modifier = Modifier
                             .padding(top = 16.dp)
-                            .background(MaterialTheme.colorScheme.onSecondaryContainer, RoundedCornerShape(100))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(100))
                             .width(32.dp)
                             .height(4.dp)
                     )

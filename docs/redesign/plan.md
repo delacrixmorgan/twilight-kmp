@@ -25,6 +25,7 @@ How to build [`design.md`](design.md) in the app, in ten phases. The app builds 
 | 2 | Show people by **name** by default? The app shows the place today, so anyone who never changed that setting would see names after updating. | Phase 5 | Yes. Every saved person already has a name, and anyone who did choose keeps their choice. |
 | 3 | Is a custom place name still needed when adding someone? | Phase 4 | No. Saved ones are kept, and picking "Penang" in search will show Penang. |
 | 4 | Follow the phone's 12- or 24-hour setting by default? The app always starts at 24-hour today, so anyone on a 12-hour phone who never touched that setting would see it change. | Phase 1 | **Decided 29 December 2026: yes.** Anyone who did choose keeps their choice. Mention it in the release notes. |
+| 5 | Move to Navigation 3? Google's guide strongly recommends it, and a version for Android, iOS and the web is out (1.2.0). | Phase 3 | **Decided 30 December 2026: yes,** when Today becomes the start screen. The screens and web addresses are being rewritten then anyway, so it's never cheaper. If Back, refresh or links on the web get worse, stay on Navigation 2. |
 
 Three other things only Morgan can do:
 
@@ -41,6 +42,21 @@ Three other things only Morgan can do:
 - **iOS and web.** They share this code, so both must build and run after each phase, even before their own polish in phase 6.
 - **Web Back, refresh and links.** They work today and are covered by `BrowserHistoryTest`. The one planned change is a refresh halfway through adding someone (phase 4).
 - **Foldable layouts.** `TodayLayout.kt` already handles compact, wide, book and tabletop. Keep it, and its tests.
+
+## How the code is built
+
+Follow Google's [Recommendations for Android architecture](https://developer.android.com/topic/architecture/recommendations) in every phase (read 30 December 2026). The app already has a data layer behind repositories, one activity, Compose, flows and `collectAsStateWithLifecycle`. What changes:
+
+- **View models don't navigate.** Every `onAction` takes a `NavHostController` today. New ones take only the action. The screen gets plain functions such as `onOpenSettings`, and the nav host decides where they go.
+- **No events from a view model to the screen.** The screen opens links itself. When something must finish first, such as saving a person, the view model says so in its state and the screen reacts.
+- **One `uiState` per screen,** a `StateFlow` built from the repositories with `stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), …)`. That also stops the minute clock when nobody is looking.
+- **View models belong to screens.** The ruler and the awake-hours bar get a plain state class instead (`TimeRulerState`), so they can be reused and tested alone.
+- **Dependencies come through the constructor.** Drop `KoinComponent` from view models, and `by inject()` from repositories, as each file is touched.
+- **Every new view model has tests,** with fakes and not mocks. There are none today. With `WhileSubscribed`, a test has to collect the state before reading its `value`.
+
+Change old code when its phase replaces it, not in a separate clean-up.
+
+**Not followed, on purpose:** Hilt (Android only, so Koin stays), a domain layer and a model per layer (for bigger apps; `data/daylight` is enough), and renaming what already exists.
 
 ---
 
@@ -109,7 +125,7 @@ Three other things only Morgan can do:
 - `Type.kt`: Red Hat Display with tabular digits, and the rule for larger text: grow up to 40, then stop. Also change `fontsReady()` in `wasmJsMain/main.kt`, which waits for the old fonts by name.
 - Fill Material's colour scheme from `TwilightColors`, so the old screens still look right until they're replaced.
 - **System bars:** `MainActivity` picks dark or light icons from the theme. With Marigold, Light mode is navy at night, so it has to follow the text colour instead. iOS needs the same.
-- **Start-up flash:** the Android window is always light before the app draws. Give it a Marigold background, and near-black in dark mode. Match the web loading page in `index.html`.
+- **Start-up flash:** the Android window is always light before the app draws. **Decided 30 December 2026:** the splash is `#10121B` with the logo in the middle, in both themes, so the logo stands out. The same on the iPhone launch screen and the web loading page.
 
 **Tests:** the colour at each stop and halfway between two; text contrast for all 1,440 minutes in both themes, never under 4.5:1. The same for hint text and unchosen settings. Flashing: feed it fast flings and shakes across nightfall, and count at most 3 flashes in any second, where a flash is a pair of brightness changes of 10% or more.
 
@@ -119,7 +135,7 @@ Three other things only Morgan can do:
 
 **Goal:** the new home screen. This is the largest phase, so it goes in this order.
 
-1. **Navigation.** Today becomes the start screen, and Settings a normal screen with Back. Remove `DashboardScreen`, the two files in `nav/dashboard`, and the navigation-suite library. Give Settings its own web address (`#settings`) in `BrowserHistory.kt`.
+1. **Navigation.** Today becomes the start screen, and Settings a normal screen with Back. Remove `DashboardScreen`, the two files in `nav/dashboard`, and the navigation-suite library. Give Settings its own web address (`#settings`) in `BrowserHistory.kt`. Move to Navigation 3 here (decision 5), and rewrite `BrowserHistory.kt` for it. The old screens that stay for now lose their `NavHostController` too, since it goes away with Navigation 2.
 2. **Header, list and bottom lines** at the current time, with the wording and positions from `design.md`.
    - Build the 12-hour clock, GMT offsets and names or cities here, not later. The old Settings screen can already turn them all on.
    - The icons keep fixed places. Nothing replaces them, not even Undo.
@@ -127,6 +143,7 @@ Three other things only Morgan can do:
    - "Everyone" is plain text for now. It gets its arrow, and starts to open something, in phase 5.
    - Turn the files in [`icons`](icons) into Android vector files in `composeResources/drawable`. Compose can't load SVGs on Android.
 3. **The ruler.** New `ui/component/TimeRuler.kt`, drawn on a `Canvas`, replacing `VerticalScrollWheel`. Work out scale, ticks and labels in plain functions, so they can be tested without a screen.
+   - Its position, speed and gear live in `TimeRulerState`. `TodayViewModel` hears only when the minute changes.
    - Then gears, fling and haptics, and a tap to go straight to a time.
    - "Now" on the ruler once you've moved away.
    - Moving the ruler should redraw it, not rebuild the whole screen. Only the texts whose minute changed should update.
@@ -140,7 +157,7 @@ Three other things only Morgan can do:
 
 Settings and the three old form screens still open from here, in their old layout. So does the Delete or Edit dialog, until phase 4. Leave the Share icon out until phase 7.
 
-**Tests:** tick and label spacing in each gear; speed to scale; the range limits; a fling or a tap settling on a quarter hour; telling a tap from a short drag; the order holding until the ruler stops; opening at now after 5 minutes away, but not after 4; which arrangement of the bottom lines is used at 100%, 130% and 200%. Update `BrowserHistoryTest`.
+**Tests:** tick and label spacing in each gear; speed to scale; the range limits; a fling or a tap settling on a quarter hour; telling a tap from a short drag; the order holding until the ruler stops; opening at now after 5 minutes away, but not after 4; which arrangement of the bottom lines is used at 100%, 130% and 200%; `TodayViewModel` with fake repositories. Update `BrowserHistoryTest`.
 
 The app still shows cities by default until phase 5, so choose names in Settings before comparing with the screenshots.
 
@@ -169,6 +186,8 @@ The app still shows cities by default until phase 5, so choose names in Settings
 
 **Remove:** `ui/form`, `LocationFormRepository` with its data store, the old dialog, and their web addresses. An old `#location/…` link should open Today. Replace the form tests in `BrowserHistoryTest` and `PlatformModuleTest`.
 
+**Tests:** the search, and the person view model with fakes: adding with only a city, editing, removing, and getting half-typed input back.
+
 **Done when:** it matches screenshots 02–05, 15, 16 and 23; adding someone takes just a city and one tap; and people saved by the old version open and save correctly.
 
 ## Phase 5: Who's it for, and Settings
@@ -176,7 +195,7 @@ The app still shows cities by default until phase 5, so choose names in Settings
 **Goal:** shared times are about the people you mean, and the last old screen goes.
 
 **Who's it for?**
-- New `ui/who`, a bottom sheet that leaves Today in use above it. Use Material's standard (not modal) sheet, `BottomSheetScaffold`, with the shadow, tint and dimming turned off. "Everyone" on Today gets its arrow and opens it.
+- New `ui/who`, a bottom sheet that leaves Today in use above it. It's part of Today, so it uses `TodayViewModel` and has none of its own. Use Material's standard (not modal) sheet, `BottomSheetScaffold`, with the shadow, tint and dimming turned off. "Everyone" on Today gets its arrow and opens it.
 - Back closes the sheet before anything else. It has no web address of its own; a refresh opens Today.
 - The ruler shrinks and zooms out while the sheet is open.
 - The bottom lines and the thick ticks on Today follow the choice. The list of people doesn't change.
@@ -189,7 +208,7 @@ The app still shows cities by default until phase 5, so choose names in Settings
 - "Show people by" and "Show GMT offset" are two controls for what's one saved value today (`Place`, `PlaceWithGMT`, `Person`, `PersonWithGMT`). Keep saving that value, so nothing needs converting. Only its default changes (decision 2).
 - Choices are filled pills of our own, and GMT offset is Material's `Switch` in our colours. Screen readers should announce them as a choice and a switch. Choices move under their name, one to a line, when they don't fit.
 - App Info folds in here; `#app-info` opens Settings.
-- **Clean up:** delete `ui/component` files nothing uses, the old colours, the Lato and League Spartan fonts, and the Material icons and `com.composables` libraries if nothing needs them. Smaller downloads, most of all on the web.
+- **Clean up:** delete `NavEffect`, `NavEffectHandler` and `EffectEmitter`, `ui/component` files nothing uses, the old colours, the Lato and League Spartan fonts, and the Material icons and `com.composables` libraries if nothing needs them. Smaller downloads, most of all on the web.
 
 **Done when:** it matches screenshots 12, 13, 17 and 24 in both themes, the choice survives closing the app, and no old screen is left.
 
@@ -243,6 +262,7 @@ Build one small widget, look at it, then decide on the rest.
 ## Phase 9: Release
 
 - **Upgrade test:** install the build saved in phase 0 with its saved people, then update over it. Use a debug build of the new version, since Android only updates an app signed with the same key. The Play Store version is signed differently, so also check a real update through a Play testing track before release. Check people, custom place names, settings and first launch. Repeat on the oldest Android version supported (7.0).
+- **Speed on Android:** add a Macrobenchmark test for opening the app and dragging the ruler, and use it to make a Baseline Profile and a Startup Profile. R8 is already on for release builds; check the app in one, not only in debug.
 - Go through the main journeys on a phone, a foldable, an iPhone and a browser.
 - Update `README.md`, the Play Store screenshots and description, and `PRIVACY_POLICY.md`: say that awake hours and who you choose stay on the device, and drop its mention of an unfinished location being kept in the tab.
 - Bump the version (now 2026.03, build 17), on iOS too.

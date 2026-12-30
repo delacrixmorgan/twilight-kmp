@@ -1,42 +1,36 @@
 package com.delacrixmorgan.twilight.android
 
 import App
-import android.content.res.Configuration
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.core.view.WindowCompat
-import data.preferences.model.ThemePreference
-import rememberThemePreference
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        styleSystemBars(darkIcons = false) // The splash screen is dark in both themes.
         setContent {
-            val theme = rememberThemePreference()
-            App(theme)
-            val view = LocalView.current
-            SideEffect {
-                val window = (view.context as ComponentActivity).window
-                val isDarkTheme = when (theme) {
-                    ThemePreference.System -> isSystemInDarkTheme()
-                    ThemePreference.Light -> false
-                    ThemePreference.Dark -> true
-                }
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDarkTheme
-            }
+            App(onDarkBarIconsChange = ::styleSystemBars)
         }
     }
 
-    private fun isSystemInDarkTheme(): Boolean {
-        val currentNightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return currentNightMode == Configuration.UI_MODE_NIGHT_YES
+    private fun styleSystemBars(darkIcons: Boolean) {
+        val style = if (darkIcons) {
+            SystemBarStyle.light(scrim = Color.TRANSPARENT, darkScrim = UnderLightIcons)
+        } else {
+            SystemBarStyle.dark(scrim = Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
+    private companion object {
+        /** Navigation icons are always light before Android 8, so they need something dark behind them. */
+        val UnderLightIcons = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
     }
 }
 
