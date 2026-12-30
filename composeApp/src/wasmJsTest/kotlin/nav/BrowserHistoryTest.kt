@@ -24,10 +24,6 @@ class BrowserHistoryTest {
         assertShows(Routes.Today, "")
         backStack.open(Routes.Settings)
         assertShows(Routes.Settings, "#settings")
-        backStack.open(Routes.AppInfo)
-        assertShows(Routes.AppInfo, "#app-info")
-        backStack.goBack()
-        assertShows(Routes.Settings, "#settings")
         backStack.goBack()
         assertShows(Routes.Today, "")
         backStack.open(Routes.Person("mum"))
@@ -98,13 +94,44 @@ class BrowserHistoryTest {
         }
 
     @Test
-    fun `Given a link to App info When going back Then Settings shows and then Today`() = openedAt("#app-info") {
-        assertShows(Routes.AppInfo, "#app-info")
-        assertEquals(listOf(Routes.Today, Routes.Settings, Routes.AppInfo), backStack.toList())
-        window.history.back()
+    fun `Given an old link to App info When opened Then Settings shows with Today behind it`() = openedAt("#app-info") {
         assertShows(Routes.Settings, "#settings")
+        assertEquals(listOf(Routes.Today, Routes.Settings), backStack.toList())
         window.history.back()
         assertShows(Routes.Today, "")
+    }
+
+    @Test
+    fun `Given a refresh in App info When reopened Then Settings shows`() =
+        openedAt("#app-info", refreshed = true) { assertShows(Routes.Settings, "#settings") }
+
+    @Test
+    fun `Given who counts is being chosen When pressing the browser's Back Then only that closes`() = openedAt("") {
+        openWhoItsFor()
+        window.history.back()
+        assertShows(Routes.Today, "")
+        window.history.back()
+        assertShows(Routes.Today, PAGE_BEFORE)
+    }
+
+    @Test
+    fun `Given who counts was chosen When pressing the browser's Back Then it does not reopen`() = openedAt("") {
+        openWhoItsFor()
+        backStack.closeWhoItsFor()
+        assertShows(Routes.Today, "")
+        window.history.back()
+        assertShows(Routes.Today, PAGE_BEFORE)
+    }
+
+    @Test
+    fun `Given a screen opened from under the sheet When going back Then one step leads to Today`() = openedAt("") {
+        openWhoItsFor()
+        backStack.open(Routes.Person("mum"))
+        assertShows(Routes.Person("mum"), "#person/mum")
+        window.history.back()
+        assertShows(Routes.Today, "")
+        window.history.back()
+        assertShows(Routes.Today, PAGE_BEFORE)
     }
 
     @Test
@@ -120,6 +147,12 @@ class BrowserHistoryTest {
         assertShows(Routes.Today, "")
         backStack.open(Routes.Person("mum"))
         assertShows(Routes.Person("mum"), "#person/mum")
+    }
+
+    private suspend fun openWhoItsFor() {
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.WhoItsFor)
+        assertShows(Routes.WhoItsFor, "")
     }
 
     private suspend fun assertShows(route: Routes, fragment: String) {

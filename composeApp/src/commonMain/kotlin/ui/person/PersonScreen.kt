@@ -1,11 +1,8 @@
 package ui.person
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.BringIntoViewSpec
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,14 +13,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
@@ -38,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -69,17 +62,18 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import data.kairos.City
-import twilight.composeapp.generated.resources.Res
-import twilight.composeapp.generated.resources.ic_back
 import ui.ClearFocusOnKeyboardHidden
 import ui.component.AwakeHoursLabels
 import ui.component.AwakeHoursPicker
+import ui.component.BackRow
+import ui.component.ClearOfFades
 import ui.component.Edge
 import ui.component.FilledButton
-import ui.component.IconAction
+import ui.component.ScreenTitle
 import ui.component.TouchTarget
 import ui.component.TypedAwakeHours
 import ui.component.UnderlinedText
+import ui.component.bottomEdge
 import ui.component.fadeOutAbove
 import ui.component.fadeOutBelow
 import ui.theme.LocalTwilightColors
@@ -93,24 +87,6 @@ private const val CITY_INDEX = 2
 
 /** With less than this left above the keyboard, what you're typing needs the room more than the button. */
 private val RoomForButton = 400.dp
-
-/** Brings what's being typed in all the way out of the fades at the top and the bottom. */
-@OptIn(ExperimentalFoundationApi::class)
-private fun clearOfFades(density: Density) = object : BringIntoViewSpec {
-    private val above = with(density) { 16.dp.toPx() }
-    private val below = with(density) { 44.dp.toPx() }
-
-    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val hiddenAbove = offset - above
-        val hiddenBelow = offset + size + below - containerSize
-        return when {
-            hiddenAbove < 0 -> hiddenAbove
-            // The start matters more when there's no room for all of it.
-            hiddenBelow > 0 -> minOf(hiddenBelow, hiddenAbove)
-            else -> 0f
-        }
-    }
-}
 
 /** Adds someone, or edits them. */
 @Composable
@@ -172,9 +148,7 @@ fun PersonScreen(
     ) {
         val showsButton = state.canSave && (!isKeyboardShown || maxHeight - keyboardHeight >= RoomForButton)
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.heightIn(min = 56.dp).padding(start = 18.dp)) {
-                IconAction(Res.drawable.ic_back, "Back", { colors }, ::goBack)
-            }
+            BackRow(colors, ::goBack)
             Form(
                 state = state,
                 colors = colors,
@@ -222,12 +196,6 @@ fun PersonScreen(
     }
 }
 
-/** [wanted], or more if that's too close to the system's navigation bar. */
-@Composable
-private fun bottomEdge(wanted: Dp): Dp =
-    (WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp).coerceAtLeast(wanted)
-
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun Form(
     state: PersonUiState,
@@ -245,8 +213,7 @@ private fun Form(
     // The keyboard leaves room for only a few cities under the field, unless the field goes to the top.
     LaunchedEffect(isSearching) { if (isSearching) listState.animateScrollToItem(CITY_INDEX) }
 
-    val nameStyle = twilightTextStyle(34, letterSpacing = -0.03)
-    CompositionLocalProvider(LocalBringIntoViewSpec provides remember(density) { clearOfFades(density) }) {
+    ClearOfFades {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -255,11 +222,7 @@ private fun Form(
             state = listState,
             contentPadding = PaddingValues(bottom = bottomPadding),
         ) {
-            item(key = "title") {
-                Box(Modifier.heightIn(min = 48.dp).padding(horizontal = Edge)) {
-                    BasicText(state.title, Modifier.semantics { heading() }, style = nameStyle, color = { colors.text })
-                }
-            }
+            item(key = "title") { ScreenTitle(state.title, colors) }
             item(key = "name") {
                 LabelledField(
                     label = "Name, optional",

@@ -32,7 +32,7 @@ internal class FakeLocations(vararg people: Location) : LocationRepository {
 
 internal class FakePreferences(
     dateFormat: DateFormatPreference = DateFormatPreference.Default,
-    locationFormat: LocationFormatPreference = LocationFormatPreference.Person,
+    locationFormat: LocationFormatPreference = LocationFormatPreference.Default,
 ) : PreferencesRepository {
     private val theme = MutableStateFlow(ThemePreference.Default)
     private val dateFormat = MutableStateFlow(dateFormat)

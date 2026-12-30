@@ -11,8 +11,9 @@ sealed interface Routes : NavKey {
     @Serializable
     data object Settings : Routes
 
+    /** A sheet over the screen before it, and not a screen of its own. It has no web address either. */
     @Serializable
-    data object AppInfo : Routes
+    data object WhoItsFor : Routes
 
     /** @param id who to edit, or null to add someone */
     @Serializable

@@ -8,16 +8,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import data.daylight.AwakeHours
 import data.daylight.WhoCounts
 import data.preferences.model.DateFormatPreference
-import data.utils.LocalDataStore
+import data.preferences.model.LocationFormatPreference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.core.qualifier.named
-import org.koin.dsl.module
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -28,16 +22,7 @@ class PreferencesRepositoryTest {
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) =
             transform(data.value).also { data.value = it }
     }
-    private lateinit var preferences: PreferencesRepository
-
-    @BeforeTest
-    fun setup() {
-        startKoin { modules(module { single<DataStore<Preferences>>(named(LocalDataStore.Preferences.name)) { dataStore } }) }
-        preferences = PreferencesRepositoryImpl()
-    }
-
-    @AfterTest
-    fun tearDown() = stopKoin()
+    private val preferences: PreferencesRepository = PreferencesRepositoryImpl(dataStore)
 
     @Test
     fun `Given the clock was never chosen When read Then it follows the phone`() = runTest {
@@ -87,5 +72,24 @@ class PreferencesRepositoryTest {
 
         preferences.saveWhoCounts(WhoCounts.Everyone)
         assertEquals(WhoCounts.Everyone, preferences.getWhoCounts().first())
+    }
+
+    @Test
+    fun `Given nothing saved When read Then people go by their names without offsets`() = runTest {
+        assertEquals(LocationFormatPreference.Person, preferences.getLocationFormat().first())
+    }
+
+    /** The key and all values as 2026.03 saved them. */
+    @Test
+    fun `Given a choice made in the old version When read Then it stays`() = runTest {
+        listOf(
+            "Place" to LocationFormatPreference.Place,
+            "PlaceWithGMT" to LocationFormatPreference.PlaceWithGMT,
+            "Person" to LocationFormatPreference.Person,
+            "PersonWithGMT" to LocationFormatPreference.PersonWithGMT,
+        ).forEach { (saved, expected) ->
+            dataStore.edit { it[stringPreferencesKey("gUdTtuUsuBtaxjjxCsdE")] = saved }
+            assertEquals(expected, preferences.getLocationFormat().first())
+        }
     }
 }

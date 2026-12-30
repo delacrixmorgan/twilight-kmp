@@ -12,12 +12,8 @@ import data.daylight.WhoCounts
 import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
 import data.preferences.model.ThemePreference
-import data.utils.LocalDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-import org.koin.core.qualifier.named
 
 interface PreferencesRepository {
     suspend fun saveTheme(value: ThemePreference)
@@ -40,7 +36,7 @@ interface PreferencesRepository {
     suspend fun clear()
 }
 
-internal class PreferencesRepositoryImpl : PreferencesRepository, KoinComponent {
+internal class PreferencesRepositoryImpl(private val dataStore: DataStore<Preferences>) : PreferencesRepository {
     companion object {
         const val KEY_THEME = "CCYQrgtgsNRFEDuyTpWa"
         const val KEY_DATE_FORMAT = "fqHCanepiXQpFWDhYMBk"
@@ -51,8 +47,6 @@ internal class PreferencesRepositoryImpl : PreferencesRepository, KoinComponent 
         val KEY_WHO_COUNTS = stringSetPreferencesKey("whoCounts")
         val KEY_HINT_USED = booleanPreferencesKey("hintUsed")
     }
-
-    private val dataStore: DataStore<Preferences> by inject(qualifier = named(LocalDataStore.Preferences.name))
 
     override suspend fun saveTheme(value: ThemePreference) {
         dataStore.edit { it[stringPreferencesKey(KEY_THEME)] = value.name }

@@ -1,13 +1,21 @@
 package ui.component
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,16 +36,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import twilight.composeapp.generated.resources.Res
+import twilight.composeapp.generated.resources.ic_back
 import ui.theme.TwilightColors
 import ui.theme.twilightTextStyle
 
@@ -134,6 +146,54 @@ internal fun UnderlinedText(
         color = { colors().text },
         onTextLayout = { textLayout = it },
     )
+}
+
+/** [wanted] above the bottom of the window, or more if that's too close to the system's navigation bar. */
+@Composable
+internal fun bottomEdge(wanted: Dp): Dp =
+    (WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp).coerceAtLeast(wanted)
+
+/** The way back, above the title. */
+@Composable
+internal fun BackRow(colors: TwilightColors, onBack: () -> Unit) =
+    Box(Modifier.heightIn(min = 56.dp).padding(start = 18.dp)) {
+        IconAction(Res.drawable.ic_back, "Back", { colors }, onBack)
+    }
+
+@Composable
+internal fun ScreenTitle(text: String, colors: TwilightColors) =
+    Box(Modifier.heightIn(min = 48.dp).padding(horizontal = Edge)) {
+        BasicText(
+            text = text,
+            modifier = Modifier.semantics { heading() },
+            style = twilightTextStyle(34, letterSpacing = -0.03),
+            color = { colors.text },
+        )
+    }
+
+/** Brings what's being typed in all the way out of the fades at the top and the bottom. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ClearOfFades(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalBringIntoViewSpec provides remember(density) { clearOfFades(density) }, content)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+private fun clearOfFades(density: Density) = object : BringIntoViewSpec {
+    private val above = with(density) { 16.dp.toPx() }
+    private val below = with(density) { 44.dp.toPx() }
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val hiddenAbove = offset - above
+        val hiddenBelow = offset + size + below - containerSize
+        return when {
+            hiddenAbove < 0 -> hiddenAbove
+            // The start matters more when there's no room for all of it.
+            hiddenBelow > 0 -> minOf(hiddenBelow, hiddenAbove)
+            else -> 0f
+        }
+    }
 }
 
 /**

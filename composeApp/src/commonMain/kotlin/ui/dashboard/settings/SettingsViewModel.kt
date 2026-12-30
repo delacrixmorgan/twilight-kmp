@@ -2,6 +2,7 @@ package ui.dashboard.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import data.daylight.AwakeHours
 import data.preferences.DeviceClock
 import data.preferences.PreferencesRepository
 import data.preferences.model.DateFormatPreference
@@ -9,96 +10,78 @@ import data.preferences.model.LocationFormatPreference
 import data.preferences.model.ThemePreference
 import getVersionCode
 import getVersionName
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import nav.EffectEmitter
-import nav.NavEffect
-import rateUsStoreLink
+import kotlinx.coroutines.withContext
 
 class SettingsViewModel(
     private val preferences: PreferencesRepository,
-    private val deviceClock: DeviceClock,
+    deviceClock: DeviceClock,
 ) : ViewModel() {
-    private var _state = MutableStateFlow(SettingsUiState())
-    val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
-    private val emitter = EffectEmitter<NavEffect>()
-    val effects = emitter.effects
+    /** What the hours were changed to here. Saving takes a moment, and the bar has to keep up with a finger. */
+    private val changedHours = MutableStateFlow<AwakeHours?>(null)
 
-    init {
-        _state.update { it.copy(version = "${getVersionName()} (${getVersionCode()})") }
-        loadPreferences()
-    }
+    private val awakeHours = combine(preferences.getAwakeHours(), changedHours) { saved, changed -> changed ?: saved }
 
-    private fun loadPreferences() {
-        viewModelScope.launch {
-            launch { preferences.getTheme().collect { theme -> _state.update { it.copy(theme = theme) } } }
-            launch { preferences.getDateFormat().collect { dateFormat -> _state.update { it.copy(dateFormat = dateFormat) } } }
-            launch { deviceClock.is24Hour.collect { is24Hour -> _state.update { it.copy(deviceIs24Hour = is24Hour) } } }
-            launch { preferences.getLocationFormat().collect { locationFormat -> _state.update { it.copy(locationFormat = locationFormat) } } }
-        }
-    }
+    val uiState: StateFlow<SettingsUiState> = combine(
+        awakeHours,
+        preferences.getDateFormat(),
+        deviceClock.is24Hour,
+        preferences.getLocationFormat(),
+        preferences.getTheme(),
+    ) { awakeHours, clock, deviceIs24Hour, locationFormat, theme ->
+        SettingsUiState(
+            isLoaded = true,
+            awakeHours = awakeHours,
+            is24Hour = clock.is24Hour(deviceIs24Hour),
+            clock = clock,
+            locationFormat = locationFormat,
+            theme = theme,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     fun onAction(action: SettingsAction) {
         when (action) {
-            is SettingsAction.ToggleThemeVisibility -> {
-                _state.update { it.copy(showTheme = action.show) }
+            is SettingsAction.OnHoursChanged -> {
+                changedHours.value = action.hours
+                // A time can still be typed when leaving, which ends this view model.
+                viewModelScope.launch { withContext(NonCancellable) { preferences.saveAwakeHours(action.hours) } }
             }
-            is SettingsAction.ToggleDateFormatVisibility -> {
-                _state.update { it.copy(showDateFormat = action.show) }
-            }
-            is SettingsAction.ToggleLocationFormatVisibility -> {
-                _state.update { it.copy(showLocationFormat = action.show) }
-            }
-            is SettingsAction.OpenPrivacyPolicy -> {
-                emitter.send(NavEffect.OpenUri("https://github.com/delacrixmorgan/twilight-kmp/blob/main/PRIVACY_POLICY.md"))
-            }
-            is SettingsAction.OpenRateUs -> {
-                emitter.send(NavEffect.OpenUri(rateUsStoreLink))
-            }
-            is SettingsAction.OpenSendFeedback -> {
-                val email = "delacrixmorgan@gmail.com"
-                val subject = "Twilight - App Feedback"
-                emitter.send(NavEffect.OpenUri("mailto:$email?subject=$subject"))
-            }
-            is SettingsAction.OnThemeSelected -> {
-                viewModelScope.launch { preferences.saveTheme(action.theme) }
-            }
-            is SettingsAction.OnDateFormatSelected -> {
-                viewModelScope.launch { preferences.saveDateFormat(action.dateFormat) }
-            }
-            is SettingsAction.OnLocationFormatSelected -> {
-                viewModelScope.launch { preferences.saveLocationFormat(action.locationFormat) }
-            }
+            is SettingsAction.OnClockChosen -> viewModelScope.launch { preferences.saveDateFormat(action.clock) }
+            is SettingsAction.OnShowNamesChosen -> saveLocationFormat { it.with(showsNames = action.showsNames) }
+            is SettingsAction.OnShowOffsetChanged -> saveLocationFormat { it.with(showsOffset = action.showsOffset) }
+            is SettingsAction.OnThemeChosen -> viewModelScope.launch { preferences.saveTheme(action.theme) }
         }
+    }
+
+    private fun saveLocationFormat(change: (LocationFormatPreference) -> LocationFormatPreference) {
+        val changed = change(uiState.value.locationFormat)
+        viewModelScope.launch { preferences.saveLocationFormat(changed) }
     }
 }
 
 data class SettingsUiState(
-    val version: String = "",
-    val theme: ThemePreference = ThemePreference.Default,
-    val dateFormat: DateFormatPreference = DateFormatPreference.Default,
-    val deviceIs24Hour: Boolean = true,
+    /** Until then nothing shows, so that no choice jumps from the default to yours. */
+    val isLoaded: Boolean = false,
+    val awakeHours: AwakeHours = AwakeHours.Default,
+    val is24Hour: Boolean = true,
+    val clock: DateFormatPreference = DateFormatPreference.Default,
+    /** One saved value, shown as two choices. */
     val locationFormat: LocationFormatPreference = LocationFormatPreference.Default,
-
-    val showTheme: Boolean = false,
-    val showDateFormat: Boolean = false,
-    val showLocationFormat: Boolean = false,
+    val theme: ThemePreference = ThemePreference.Default,
+    val version: String = "Twilight ${getVersionName()} (${getVersionCode()}), by Delacrix Morgan",
 )
 
 sealed interface SettingsAction {
-    data class ToggleThemeVisibility(val show: Boolean) : SettingsAction
-    data class ToggleDateFormatVisibility(val show: Boolean) : SettingsAction
-    data class ToggleLocationFormatVisibility(val show: Boolean) : SettingsAction
-
-    data object OpenPrivacyPolicy : SettingsAction
-    data object OpenSendFeedback : SettingsAction
-    data object OpenRateUs : SettingsAction
-
-    data class OnThemeSelected(val theme: ThemePreference) : SettingsAction
-    data class OnDateFormatSelected(val dateFormat: DateFormatPreference) : SettingsAction
-    data class OnLocationFormatSelected(val locationFormat: LocationFormatPreference) : SettingsAction
+    data class OnHoursChanged(val hours: AwakeHours) : SettingsAction
+    data class OnClockChosen(val clock: DateFormatPreference) : SettingsAction
+    data class OnShowNamesChosen(val showsNames: Boolean) : SettingsAction
+    data class OnShowOffsetChanged(val showsOffset: Boolean) : SettingsAction
+    data class OnThemeChosen(val theme: ThemePreference) : SettingsAction
 }

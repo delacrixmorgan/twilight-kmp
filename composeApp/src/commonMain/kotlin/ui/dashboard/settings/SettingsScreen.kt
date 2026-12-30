@@ -1,173 +1,176 @@
 package ui.dashboard.settings
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
-import com.composables.core.SheetDetent.Companion.FullyExpanded
-import com.composables.core.SheetDetent.Companion.Hidden
-import com.composables.core.rememberModalBottomSheetState
 import data.preferences.model.DateFormatPreference
-import data.preferences.model.LocationFormatPreference
 import data.preferences.model.ThemePreference
-import kotlinx.coroutines.flow.Flow
-import nav.NavEffect
-import nav.NavEffectHandler
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
-import twilight.composeapp.generated.resources.Res
-import twilight.composeapp.generated.resources.app_name
-import twilight.composeapp.generated.resources.ic_logo_foreground
-import ui.component.ListView
-import ui.component.RadioGroupBottomSheet
-import ui.component.RadioRowData
-import ui.component.navigationIcon.NavigationBackIcon
-import ui.theme.AppTypography
+import rateUsStoreLink
+import ui.ClearFocusOnKeyboardHidden
+import ui.component.AwakeHoursLabels
+import ui.component.AwakeHoursPicker
+import ui.component.BackRow
+import ui.component.ClearOfFades
+import ui.component.Edge
+import ui.component.ScreenTitle
+import ui.component.TouchTarget
+import ui.component.TypedAwakeHours
+import ui.component.bottomEdge
+import ui.component.fadeOutAbove
+import ui.component.fadeOutBelow
+import ui.theme.LocalTwilightColors
+import ui.theme.TwilightColors
+import ui.theme.twilightTextStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val YourHours = AwakeHoursLabels("You\u2019re usually awake", wakesUp = "Wake up", goesToSleep = "Go to sleep")
+
+private val Links = listOf(
+    "Send feedback" to "mailto:delacrixmorgan@gmail.com?subject=Twilight%20-%20App%20Feedback",
+    "Privacy policy" to "https://github.com/delacrixmorgan/twilight-kmp/blob/main/PRIVACY_POLICY.md",
+    "Rate Twilight" to rateUsStoreLink,
+    "Source code" to "https://github.com/delacrixmorgan/twilight-kmp",
+)
+
 @Composable
-fun SettingsScreen(
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
-    effects: Flow<NavEffect>,
-    state: SettingsUiState,
-    onAction: (SettingsAction) -> Unit,
-    onOpenAppInfo: () -> Unit,
-    onBack: () -> Unit,
-) {
-    NavEffectHandler(effects)
+fun SettingsScreen(state: SettingsUiState, onAction: (SettingsAction) -> Unit, onBack: () -> Unit) {
+    if (!state.isLoaded) return
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings", style = AppTypography.headlineMedium) },
-                navigationIcon = { NavigationBackIcon(onClick = onBack) },
+    val colors = LocalTwilightColors.current
+    val typedHours = remember { TypedAwakeHours() }
+    val focusManager = LocalFocusManager.current
+    ClearFocusOnKeyboardHidden()
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
+            .windowInsetsPadding(
+                WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
             )
-        },
-    ) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
+            .imePadding()
+    ) {
+        BackRow(colors, onBack = {
+            // A time that's still being typed counts too.
+            val hours = typedHours.finish(state.awakeHours)
+            if (hours != state.awakeHours) onAction(SettingsAction.OnHoursChanged(hours))
+            onBack()
+        })
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val height = maxHeight
+            val scrollState = rememberScrollState()
+            ClearOfFades {
+                Column(
+                    Modifier
+                        .fadeOutAbove { scrollState.canScrollBackward }
+                        .fadeOutBelow { scrollState.canScrollForward }
+                        .verticalScroll(scrollState)
+                        .heightIn(min = height)
+                        .padding(bottom = bottomEdge(30.dp))
                 ) {
-                    ListView(
-                        data = listOf(
-                            { Theme { onAction(SettingsAction.ToggleThemeVisibility(show = true)) } },
-                            { DateFormat { onAction(SettingsAction.ToggleDateFormatVisibility(show = true)) } },
-                            { LocationFormat { onAction(SettingsAction.ToggleLocationFormatVisibility(show = true)) } },
-                        ),
-                        divider = { HorizontalDivider() }
+                    ScreenTitle("Settings", colors)
+                    AwakeHoursPicker(
+                        hours = state.awakeHours,
+                        typed = typedHours,
+                        is24Hour = state.is24Hour,
+                        labels = YourHours,
+                        colors = colors,
+                        onChange = { onAction(SettingsAction.OnHoursChanged(it)) },
+                        modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
+                    )
+                    Choices(state, colors, onAction)
+                    Links(colors, Modifier.padding(top = 28.dp))
+                    // The version is at the bottom, or after the rest when that takes up more than the screen.
+                    Spacer(Modifier.weight(1f))
+                    BasicText(
+                        text = state.version,
+                        modifier = Modifier.padding(start = Edge, top = 28.dp, end = Edge),
+                        style = twilightTextStyle(14),
+                        color = { colors.text },
                     )
                 }
-                Spacer(Modifier.height(16.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
-                ) {
-                    ListView(
-                        data = listOf(
-                            { AppInfo(onOpenAppInfo) },
-                            { PrivacyPolicy { onAction(SettingsAction.OpenPrivacyPolicy) } },
-                            { SendFeedback { onAction(SettingsAction.OpenSendFeedback) } },
-                            { RateUs { onAction(SettingsAction.OpenRateUs) } },
-                        ),
-                        divider = { HorizontalDivider() }
-                    )
-                }
-                Spacer(Modifier.height(32.dp))
-
-                Image(painter = painterResource(Res.drawable.ic_logo_foreground), "Twilight Logo")
-
-                Spacer(Modifier.height(8.dp))
-
-                Text(
-                    stringResource(Res.string.app_name) + " " + state.version,
-                    style = MaterialTheme.typography.labelLarge
-                )
-
-                Spacer(Modifier.height(8.dp))
             }
         }
     }
+}
 
-    val themeBottomSheetState = rememberModalBottomSheetState(initialDetent = Hidden)
-    RadioGroupBottomSheet(
-        sheetState = themeBottomSheetState,
-        title = "Theme",
-        selectedIndex = state.theme.ordinal,
-        items = ThemePreference.entries.map { RadioRowData(id = it.name, label = it.label) },
-        onSelected = { selectedItem ->
-            onAction(SettingsAction.OnThemeSelected(ThemePreference.entries.first { it.name == selectedItem.id }))
-        },
-        onDismissed = { onAction(SettingsAction.ToggleThemeVisibility(show = false)) }
+@Composable
+private fun Choices(state: SettingsUiState, colors: TwilightColors, onAction: (SettingsAction) -> Unit) {
+    SettingChoice(
+        name = "Clock",
+        options = DateFormatPreference.entries.map { it to it.label },
+        chosen = state.clock,
+        colors = colors,
+        onChoose = { onAction(SettingsAction.OnClockChosen(it)) },
     )
-
-    val dateFormatBottomSheetState = rememberModalBottomSheetState(initialDetent = Hidden)
-    RadioGroupBottomSheet(
-        sheetState = dateFormatBottomSheetState,
-        title = "Date Format",
-        selectedIndex = state.dateFormat.ordinal,
-        items = DateFormatPreference.entries.map { RadioRowData(id = it.name, label = it.label, description = it.description(state.deviceIs24Hour)) },
-        onSelected = { selectedItem ->
-            onAction(SettingsAction.OnDateFormatSelected(DateFormatPreference.entries.first { it.name == selectedItem.id }))
-        },
-        onDismissed = { onAction(SettingsAction.ToggleDateFormatVisibility(show = false)) }
+    SettingChoice(
+        name = "Show people by",
+        options = listOf(true to "Name", false to "City"),
+        chosen = state.locationFormat.showsNames,
+        colors = colors,
+        onChoose = { onAction(SettingsAction.OnShowNamesChosen(it)) },
     )
-
-    val locationFormatBottomSheetState = rememberModalBottomSheetState(initialDetent = Hidden)
-    RadioGroupBottomSheet(
-        sheetState = locationFormatBottomSheetState,
-        title = "Location Format",
-        selectedIndex = state.locationFormat.ordinal,
-        items = LocationFormatPreference.entries.map { RadioRowData(id = it.name, label = it.label, description = it.description) },
-        onSelected = { selectedItem ->
-            onAction(SettingsAction.OnLocationFormatSelected(LocationFormatPreference.entries.first { it.name == selectedItem.id }))
-        },
-        onDismissed = { onAction(SettingsAction.ToggleLocationFormatVisibility(show = false)) }
+    SettingSwitch(
+        name = "Show GMT offset",
+        isOn = state.locationFormat.showsOffset,
+        colors = colors,
+        onChange = { onAction(SettingsAction.OnShowOffsetChanged(it)) },
     )
+    SettingChoice(
+        name = "Theme",
+        options = ThemePreference.entries.map { it to it.label },
+        chosen = state.theme,
+        colors = colors,
+        onChoose = { onAction(SettingsAction.OnThemeChosen(it)) },
+    )
+}
 
-    LaunchedEffect(state, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(state = Lifecycle.State.STARTED) {
-            themeBottomSheetState.targetDetent = if (state.showTheme) FullyExpanded else Hidden
-            dateFormatBottomSheetState.targetDetent = if (state.showDateFormat) FullyExpanded else Hidden
-            locationFormatBottomSheetState.targetDetent = if (state.showLocationFormat) FullyExpanded else Hidden
+@Composable
+private fun Links(colors: TwilightColors, modifier: Modifier) = Column(modifier) {
+    val uriHandler = LocalUriHandler.current
+    Links.forEach { (name, address) ->
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) {
+                    // Without an app for it, such as one for email, Android throws this.
+                    try {
+                        uriHandler.openUri(address)
+                    } catch (_: IllegalArgumentException) {
+                    }
+                }
+                .heightIn(min = TouchTarget)
+                .padding(horizontal = Edge),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            BasicText(name, style = twilightTextStyle(17), color = { colors.text })
         }
     }
 }

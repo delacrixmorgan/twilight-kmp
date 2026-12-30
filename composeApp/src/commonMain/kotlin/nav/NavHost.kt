@@ -9,7 +9,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
-import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -17,8 +16,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ui.dashboard.settings.SettingsScreen
 import ui.dashboard.settings.SettingsViewModel
-import ui.dashboard.settings.appinfo.AppInfoScreen
-import ui.dashboard.settings.appinfo.AppInfoViewModel
 import ui.dashboard.today.TodayScreen
 import ui.dashboard.today.TodayViewModel
 import ui.person.PersonScreen
@@ -36,14 +33,14 @@ fun TwilightNavHost(
     backStack: BackStack = rememberBackStack(),
     onBackStackReady: suspend (BackStack) -> Unit = {},
 ) {
-    val isTodayShowing = backStack.last() == Routes.Today
+    val isTodayShowing = backStack.screens.last() == Routes.Today
     var todayHasDarkText by remember { mutableStateOf<Boolean?>(null) }
     val hasDarkText = todayHasDarkText?.takeIf { isTodayShowing } ?: LocalTwilightColors.current.hasDarkText
     val currentOnDarkBarIconsChange by rememberUpdatedState(onDarkBarIconsChange)
     LaunchedEffect(hasDarkText) { currentOnDarkBarIconsChange(hasDarkText) }
 
     NavDisplay(
-        backStack = backStack,
+        backStack = backStack.screens,
         onBack = backStack::goBack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
@@ -56,13 +53,20 @@ fun TwilightNavHost(
                 TodayScreen(
                     state = state,
                     isDark = isDark,
+                    isChoosingWho = backStack.isChoosingWho,
                     onAction = viewModel::onAction,
                     onOpenSettings = { backStack.open(Routes.Settings) },
+                    onOpenWho = { backStack.open(Routes.WhoItsFor) },
+                    onCloseWho = backStack::closeWhoItsFor,
                     onOpenPerson = { backStack.open(Routes.Person(it)) },
                     onDarkTextChange = { todayHasDarkText = it },
                 )
             }
-            settingsEntries(backStack)
+            entry<Routes.Settings> {
+                val viewModel = koinViewModel<SettingsViewModel>()
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                SettingsScreen(state = state, onAction = viewModel::onAction, onBack = backStack::goBack)
+            }
             entry<Routes.Person> { route ->
                 val viewModel = koinViewModel<PersonViewModel> { parametersOf(route.id) }
                 val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,22 +80,4 @@ fun TwilightNavHost(
         },
     )
     LaunchedEffect(backStack) { onBackStackReady(backStack) }
-}
-
-private fun EntryProviderScope<Routes>.settingsEntries(backStack: BackStack) {
-    entry<Routes.Settings> {
-        val viewModel = koinViewModel<SettingsViewModel>()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        SettingsScreen(
-            effects = viewModel.effects,
-            state = state,
-            onAction = viewModel::onAction,
-            onOpenAppInfo = { backStack.open(Routes.AppInfo) },
-            onBack = backStack::goBack,
-        )
-    }
-    entry<Routes.AppInfo> {
-        val viewModel = koinViewModel<AppInfoViewModel>()
-        AppInfoScreen(effects = viewModel.effects, onAction = viewModel::onAction, onBack = backStack::goBack)
-    }
 }

@@ -41,12 +41,14 @@ private val ColumnMinWidth = 280.dp
 /** A list that goes on is faded out by this far above where it's cut off. */
 private val FadeFromBottom = 18.dp
 
+/** @param fadesOut false when it goes on behind a sheet, which already shows that there's more */
 @Composable
 internal fun TodayPeople(
     people: List<PersonRow>,
     colors: TodayColors,
     onClick: (id: String) -> Unit,
     modifier: Modifier = Modifier,
+    fadesOut: Boolean = true,
 ) {
     val gridState = rememberLazyGridState()
     val order = people.map { it.id }
@@ -59,7 +61,7 @@ internal fun TodayPeople(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(ColumnMinWidth),
-        modifier = modifier.fadeOutBelow(fromBottom = FadeFromBottom) { gridState.canScrollForward },
+        modifier = modifier.fadeOutBelow(fromBottom = FadeFromBottom) { fadesOut && gridState.canScrollForward },
         state = gridState,
         contentPadding = PaddingValues(top = 12.dp),
     ) {

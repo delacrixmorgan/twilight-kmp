@@ -14,14 +14,27 @@ fun rememberBackStack(): BackStack = rememberSerializable(serializer = NavBackSt
     NavBackStack(Routes.Today)
 }
 
-/** Does nothing if it's already showing, so a double tap can't open a screen twice. */
+/** Without "Who's it for?", which the screen under it shows by itself. */
+val BackStack.screens: List<Routes> get() = filter { it != Routes.WhoItsFor }
+
+val BackStack.isChoosingWho: Boolean get() = last() == Routes.WhoItsFor
+
+/**
+ * Does nothing if it's already showing, so a double tap can't open a screen twice. "Who's it for?"
+ * closes when another screen opens.
+ */
 fun BackStack.open(route: Routes) {
-    if (last() != route) add(route)
+    if (last() != route) show(screens + route)
 }
 
 /** Today always stays. */
 fun BackStack.goBack() {
     if (size > 1) removeAt(lastIndex)
+}
+
+/** Does nothing if it's closed, so that asking twice can't close the screen under it. */
+fun BackStack.closeWhoItsFor() {
+    if (isChoosingWho) goBack()
 }
 
 fun BackStack.goBackToToday() = show(listOf(Routes.Today))

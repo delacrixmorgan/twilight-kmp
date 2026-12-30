@@ -63,6 +63,9 @@ class TimeRulerState(
     internal var scale by mutableFloatStateOf(RESTING_SCALE)
         private set
 
+    /** The gear it goes back to once it's let go. */
+    internal var restingScale by mutableFloatStateOf(RESTING_SCALE)
+
     /** Whether it's being dragged, flung or is gliding. */
     var isMoving by mutableStateOf(false)
         private set
@@ -178,11 +181,11 @@ class TimeRulerState(
      */
     internal suspend fun changeGears() {
         while (true) {
-            snapshotFlow { isHeld || scale != RESTING_SCALE }.first { it }
+            snapshotFlow { isHeld || scale != restingScale }.first { it }
             var last = withFrameMillis { it }
             var heldFor = 0L
             var knownMove = movedAt
-            while (isHeld || scale != RESTING_SCALE) {
+            while (isHeld || scale != restingScale) {
                 withFrameMillis { frame ->
                     val elapsed = frame - last
                     last = frame
@@ -200,7 +203,7 @@ class TimeRulerState(
 
     internal fun changeGear(elapsed: Long, isStill: Boolean) {
         if (isHeld && isStill) speed -= speed * share(elapsed, SPEED_FADES_IN_MILLIS)
-        val goal = if (isHeld) scaleAt(speed) else RESTING_SCALE
+        val goal = if (isHeld) scaleAt(speed) else restingScale
         val follow = share(elapsed, if (isHeld) HELD_GEAR_FOLLOWS_IN_MILLIS else FREE_GEAR_FOLLOWS_IN_MILLIS)
         val next = scale * exp(ln(goal / scale) * follow)
         scale = if (!isHeld && abs(next / goal - 1) < 0.005f) goal else next

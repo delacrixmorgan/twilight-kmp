@@ -109,10 +109,7 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
             implementation(compose.components.resources)
-            implementation(compose.components.uiToolingPreview)
-            implementation(compose.materialIconsExtended)
             implementation(libs.compose.material3.adaptive)
-            implementation(libs.composable.core)
 
             // AndroidX
             implementation(libs.androidx.lifecycle.viewmodel)
@@ -133,11 +130,6 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
     }
-}
-
-// com.composables bundles 77 MB of fonts for a theme the app doesn't use, so no page ever requests them.
-tasks.named<Sync>("wasmJsBrowserDistribution") {
-    exclude("composeResources/com.composables.*/font/**")
 }
 
 android {

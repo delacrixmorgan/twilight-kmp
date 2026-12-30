@@ -110,4 +110,47 @@ class BottomLinesTest {
         assertEquals(listOf(mum), WhoCounts.Only(setOf("Mum")).filter(people + aya))
         assertEquals(people + aya, WhoCounts.Everyone.filter(people + aya))
     }
+
+    private fun fromNow(
+        choice: WhoCounts = WhoCounts.Everyone,
+        now: Instant = data.daylight.now,
+        yours: AwakeHours = AwakeHours.Default,
+        among: List<data.location.model.Location> = people,
+        is24Hour: Boolean = true,
+    ): SharedFromNow {
+        val counted = choice.filter(among)
+        val shared = sharedAwake(listOf(you.copy(awakeHours = yours)) + counted.map { it.schedule }, now)
+        return sharedFromNow(shared, counted.size, now, kualaLumpur, is24Hour)
+    }
+
+    @Test
+    fun `Given a choice When it is made Then the time is apart from the words`() {
+        assertEquals(SharedFromNow("All awake", "15:00\u201320:00"), fromNow())
+        assertEquals(SharedFromNow("All awake", "3:00\u20138:00 pm"), fromNow(is24Hour = false))
+        assertEquals(SharedFromNow("Both awake", "14:00\u201323:00"), fromNow(WhoCounts.Only(setOf("Lars"))))
+        assertEquals(SharedFromNow("All awake", "Wed 15:00\u201320:00"), fromNow(now = at("2026-12-29T21:00")))
+    }
+
+    @Test
+    fun `Given they are awake now When chosen Then it says until when`() {
+        assertEquals(SharedFromNow("All awake now, until", "20:00"), fromNow(now = at("2026-12-29T15:30")))
+        val always = hours("0:00", "0:00")
+        assertEquals(SharedFromNow("Both awake now"), fromNow(yours = always, among = listOf(lars.copy(awakeHours = always))))
+    }
+
+    @Test
+    fun `Given nothing to show When chosen Then the words say why`() {
+        val aya = person("Aya", "Asia/Tokyo", hours("0:00", "7:00"))
+        assertEquals(SharedFromNow("In the next 24 hours", "No shared hours"), fromNow(among = listOf(aya)))
+        assertEquals(
+            SharedFromNow("Choose at least one person"),
+            sharedFromNow(emptyList(), othersCounted = 0, now, kualaLumpur, is24Hour = true),
+        )
+    }
+
+    @Test
+    fun `Given everyone is ticked one by one When saved Then people added later join too`() {
+        assertEquals(WhoCounts.Everyone, whoCounts(setOf("Mum", "Lars"), everyone = setOf("Lars", "Mum")))
+        assertEquals(WhoCounts.Only(setOf("Mum")), whoCounts(setOf("Mum"), everyone = setOf("Lars", "Mum")))
+    }
 }

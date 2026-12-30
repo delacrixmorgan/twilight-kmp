@@ -260,7 +260,12 @@ private fun Times(
         labelStyle = labelStyle,
         timeStyle = timeStyle,
         halfStyle = halfStyle,
-        onLeave = { onChange(typed.finish(hours, end)) },
+        onLeave = {
+            // The field is also left when it goes away because typing was finished from outside. These hours
+            // are the old ones by then, and would undo that.
+            val finished = typed.finish(hours, end)
+            if (finished != hours) onChange(finished)
+        },
         onSwitchHalf = { onChange(hours.with(end, (hours.time(end).minuteOfDay + 12 * 60) % (24 * 60))) },
     )
 

@@ -35,24 +35,42 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import data.daylight.SharedLine
 import kotlinx.coroutines.launch
 import ui.component.Edge
+import ui.component.RESTING_SCALE
 import ui.component.TimeRuler
 import ui.component.TimeRulerState
 import ui.component.TimeRulerWidth
 import ui.component.TypedTime
+import ui.component.ZOOMED_OUT_SCALE
+import ui.who.WhoItsForSheet
+import ui.who.WhoItsForSheetState
+import ui.who.rememberWhoItsForSheetState
+import kotlin.math.roundToInt
 import kotlin.time.Instant
 
+private val PanelWidth = 400.dp
+
+/** The list goes on until just behind the sheet, and the ruler ends 14 above it. */
+private val SheetOverlap = 10.dp
+
 /**
+ * @param isChoosingWho whether "Who's it for?" is open over it
  * @param onOpenPerson with an id to edit them, or null to add someone
  * @param onDarkTextChange whether text is dark, which the system bars have to match
  */
@@ -60,8 +78,11 @@ import kotlin.time.Instant
 fun TodayScreen(
     state: TodayUiState,
     isDark: Boolean,
+    isChoosingWho: Boolean,
     onAction: (TodayAction) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenWho: () -> Unit,
+    onCloseWho: () -> Unit,
     onOpenPerson: (id: String?) -> Unit,
     onDarkTextChange: (Boolean) -> Unit,
 ) {
@@ -81,6 +102,21 @@ fun TodayScreen(
         onStopOrDispose { ruler.stop() }
     }
 
+    val sheet = rememberWhoItsForSheetState()
+    val whoFocus = remember { FocusRequester() }
+    var wasChoosingWho by remember { mutableStateOf(false) }
+    LaunchedEffect(isChoosingWho) {
+        currentOnAction(if (isChoosingWho) TodayAction.OnWhoOpened else TodayAction.OnWhoClosed)
+        ruler.restingScale = if (isChoosingWho) ZOOMED_OUT_SCALE else RESTING_SCALE
+        if (wasChoosingWho && !isChoosingWho) whoFocus.requestFocus()
+        wasChoosingWho = isChoosingWho
+    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = isChoosingWho,
+        onBackCompleted = onCloseWho,
+    )
+
     val colors = rememberTodayColors(isDark, state.zone, ruler)
     val hasDarkText by remember(colors) { derivedStateOf { colors.palette.hasDarkText } }
     val currentOnDarkTextChange by rememberUpdatedState(onDarkTextChange)
@@ -96,6 +132,9 @@ fun TodayScreen(
         glideTo = { scope.launch { ruler.glideTo(it) } },
         backToNow = { scope.launch { if (ruler.glideTo(ruler.now)) currentOnAction(TodayAction.OnBackToNow) } },
         undo = { onAction(TodayAction.OnUndoClicked) },
+        isChoosingWho = isChoosingWho,
+        whoFocus = whoFocus,
+        openWho = onOpenWho,
         openSettings = {
             onAction(TodayAction.OnOtherScreenOpened)
             onOpenSettings()
@@ -122,12 +161,26 @@ fun TodayScreen(
                 )
                 .onGloballyPositioned { bounds = it.boundsInWindow() }
         ) {
-            when (val layout = rememberTodayLayout(bounds)) {
-                TodayLayout.Compact -> today.OnePane()
+            val layout = rememberTodayLayout(bounds)
+            when (layout) {
+                TodayLayout.Compact -> today.OnePane(sheet)
                 is TodayLayout.Wide -> if (layout.isHeightCompact) today.SideBySide() else today.OnePane()
                 is TodayLayout.Book -> today.Book(layout)
                 is TodayLayout.Tabletop -> today.Tabletop(layout)
             }
+            // With room beside it, the ruler can stay as tall as it is.
+            val isPanel = layout != TodayLayout.Compact
+            WhoItsForSheet(
+                state = state.whoItsFor,
+                sheet = sheet,
+                isOpen = isChoosingWho,
+                isPanel = isPanel,
+                colors = { colors.palette },
+                onEveryoneClick = { onAction(TodayAction.OnEveryoneTicked) },
+                onPersonClick = { onAction(TodayAction.OnPersonTicked(it)) },
+                onClose = onCloseWho,
+                modifier = if (isPanel) Modifier.panelWidth(layout).align(Alignment.BottomStart) else Modifier,
+            )
         }
     }
 }
@@ -141,13 +194,20 @@ private class Today(
     val glideTo: (Instant) -> Unit,
     val backToNow: () -> Unit,
     val undo: () -> Unit,
+    val isChoosingWho: Boolean,
+    val whoFocus: FocusRequester,
+    val openWho: () -> Unit,
     val openSettings: () -> Unit,
     val openPerson: (id: String?) -> Unit,
 )
 
-/** A portrait phone. Anything wider has the list in columns. */
+/**
+ * A portrait phone. Anything wider has the list in columns.
+ *
+ * @param sheet what to stay above, if it covers the full width
+ */
 @Composable
-private fun Today.OnePane() = BottomPane { bottom, width ->
+private fun Today.OnePane(sheet: WhoItsForSheetState? = null) = BottomPane(sheet) { bottom, width ->
     Header(width, lineEndsBefore = TimeRulerWidth)
     Box(Modifier.weight(1f)) {
         PeopleOrFirstOpen(bottom, Modifier.padding(end = TimeRulerWidth))
@@ -204,7 +264,10 @@ private fun Today.Tabletop(layout: TodayLayout.Tabletop) = Column(Modifier.fillM
 
 /** A pane with the bottom lines and icons in it, under the [content]. */
 @Composable
-private fun Today.BottomPane(content: @Composable ColumnScope.(BottomLayout, width: Dp) -> Unit) =
+private fun Today.BottomPane(
+    sheet: WhoItsForSheetState? = null,
+    content: @Composable ColumnScope.(BottomLayout, width: Dp) -> Unit,
+) =
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = maxWidth
         val bottom = rememberBottomLayout(state, width)
@@ -222,12 +285,40 @@ private fun Today.BottomPane(content: @Composable ColumnScope.(BottomLayout, wid
                 },
                 onBackToNow = backToNow,
                 onUndo = undo,
+                onOpenWho = openWho,
                 onOpenSettings = openSettings,
                 onAdd = { openPerson(null) },
+                whoFocus = whoFocus,
+                modifier = when {
+                    sheet == null -> Modifier
+                    // It's all behind the sheet, where a screen reader shouldn't find it.
+                    isChoosingWho -> Modifier.growBehind(sheet).clearAndSetSemantics {}
+                    else -> Modifier.growBehind(sheet)
+                },
             )
         }
-        TodayUnderRuler(state, colors, bottom, backToNow)
+        if (!isChoosingWho) TodayUnderRuler(state, colors, bottom, backToNow)
     }
+
+/** Where the list is beside the header, a panel wider than the header's half would cut into people's names. */
+private fun Modifier.panelWidth(todayLayout: TodayLayout) = layout { measurable, constraints ->
+    val room = when (todayLayout) {
+        is TodayLayout.Book -> todayLayout.startPaneWidth.roundToPx()
+        is TodayLayout.Wide if todayLayout.isHeightCompact -> constraints.maxWidth / 2
+        else -> constraints.maxWidth
+    }
+    val width = minOf(PanelWidth.roundToPx(), room)
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
+/** Grows with what the sheet covers, which leaves the list and the ruler the space above it. */
+private fun Modifier.growBehind(sheet: WhoItsForSheetState) = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val behindSheet = (sheet.covered - SheetOverlap.toPx()).roundToInt().coerceAtMost(constraints.maxHeight)
+    val height = maxOf(placeable.height, behindSheet)
+    layout(placeable.width, height) { placeable.place(0, height - placeable.height) }
+}
 
 @Composable
 private fun Today.Header(width: Dp, lineEndsBefore: Dp = 0.dp) = TodayHeader(
@@ -245,8 +336,8 @@ private fun Today.PeopleOrFirstOpen(bottom: BottomLayout, modifier: Modifier = M
         if (state.people.isEmpty()) {
             FirstOpen(colors, onAdd = { openPerson(null) })
         } else {
-            TodayPeople(state.people, colors, onClick = openPerson)
-            if (state.showsHint && !bottom.isHintBeside) {
+            TodayPeople(state.people, colors, onClick = openPerson, fadesOut = !isChoosingWho)
+            if (state.showsHint && !bottom.isHintBeside && !isChoosingWho) {
                 WideHint(colors, Modifier.align(Alignment.BottomStart).padding(start = Edge, bottom = 18.dp))
             }
         }

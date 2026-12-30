@@ -429,7 +429,7 @@ These came up while writing the plan. Each has a proposed answer, to check on sc
 | Long names | One line, cut with "…"; "asleep", "just up", "bed soon" and the weekday always stay visible |
 | One-time hint beside a long name, or with larger text | When it doesn't fit beside who counts, it goes to the end of the list, set to the left |
 | Larger text on the share screen, "Who's it for?" and first open | The rules in "Larger text"; the picture itself never changes size |
-| "Who's it for?" on a large screen | A panel 400 wide at the bottom left, so the ruler stays full height |
+| "Who's it for?" on a large screen | A panel 400 wide at the bottom left, so the ruler stays full height. On a phone on its side or a half-folded book, it keeps to its own half, so it never covers people's names |
 | Going back from Add or Edit with changes | Ask "Discard changes?" only if something was changed |
 | Android widgets in dark mode | As the iPhone's Dark: near-black, with the accent in your own time |
 

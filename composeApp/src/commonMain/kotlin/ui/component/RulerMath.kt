@@ -18,6 +18,9 @@ import kotlin.time.Instant
 // and minutes of the day in local time.
 
 internal const val RESTING_SCALE = 0.5f
+
+/** For a short ruler: about ten hours each way in the space above "Who's it for?". */
+internal const val ZOOMED_OUT_SCALE = 0.155f
 private const val FASTEST_SCALE = 0.34f
 private const val SLOWEST_SCALE = 5.5f
 private const val FAST = 0.62f
@@ -57,6 +60,8 @@ internal fun labelStep(scale: Float): Int = LabelSteps.firstOrNull { it * scale 
 
 /** Ticks and labels fade towards both ends of a ruler this [height]. */
 internal fun edgeFade(y: Float, height: Float): Float {
+    // There may be nothing left of it above "Who's it for?".
+    if (height <= 0f) return 0f
     val share = (abs(y - height / 2) / (height / 2)).coerceAtMost(1f)
     return 1 - share * share * share * share
 }

@@ -11,6 +11,10 @@ sealed interface WhoCounts {
     data class Only(val ids: Set<String>) : WhoCounts
 }
 
+/** The choice when exactly these [people] are ticked, out of [everyone]. All of them means anyone added later too. */
+fun whoCounts(people: Set<String>, everyone: Set<String>): WhoCounts =
+    if (people == everyone) WhoCounts.Everyone else WhoCounts.Only(people)
+
 /** The choice as it applies to these [people]: with nobody chosen left, it goes back to everyone. */
 fun WhoCounts.among(people: List<Location>): WhoCounts = when (this) {
     WhoCounts.Everyone -> this

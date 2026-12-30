@@ -49,7 +49,7 @@ fun sharedLine(
     if (othersCounted == 0) return null
 
     fun until(stretch: Stretch) =
-        if (stretch.isEndless) "" else " until ${stretch.end.toLocalDateTime(yourZone).time.toText(is24Hour)}"
+        if (stretch.isEndless) "" else " until ${stretch.endText(yourZone, is24Hour)}"
 
     shared.firstOrNull { shown in it }?.let { stretch ->
         return SharedLine("${if (othersCounted == 1) "Both" else "All"} awake${until(stretch)}")
@@ -57,9 +57,37 @@ fun sharedLine(
     val (stretch, landing) = nextShared(shared, now) ?: return SharedLine("No shared hours")
     if (now in stretch) return SharedLine("Awake now${until(stretch)}", SharedLine.Tap.BackToNow)
 
-    val start = stretch.start.toLocalDateTime(yourZone)
-    val end = stretch.end.toLocalDateTime(yourZone)
+    return SharedLine("Awake ${stretch.rangeText(now, yourZone, is24Hour)}", SharedLine.Tap.GoTo(landing))
+}
+
+/** The same on "Who's it for?", where the [time] is set apart from the [words] and always counted from now. */
+data class SharedFromNow(val words: String, val time: String? = null)
+
+/** Takes what [sharedLine] does. Nobody counted means that nobody is ticked yet. */
+fun sharedFromNow(
+    shared: List<Stretch>,
+    othersCounted: Int,
+    now: Instant,
+    yourZone: TimeZone,
+    is24Hour: Boolean,
+): SharedFromNow {
+    if (othersCounted == 0) return SharedFromNow("Choose at least one person")
+    val (stretch) = nextShared(shared, now) ?: return SharedFromNow("In the next 24 hours", "No shared hours")
+    val awake = if (othersCounted == 1) "Both awake" else "All awake"
+    return when {
+        now !in stretch -> SharedFromNow(awake, stretch.rangeText(now, yourZone, is24Hour))
+        stretch.isEndless -> SharedFromNow("$awake now")
+        else -> SharedFromNow("$awake now, until", stretch.endText(yourZone, is24Hour))
+    }
+}
+
+private fun Stretch.endText(yourZone: TimeZone, is24Hour: Boolean): String =
+    end.toLocalDateTime(yourZone).time.toText(is24Hour).toString()
+
+/** "19:30–20:30", or "Wed 15:00–20:00" when it doesn't start today. */
+private fun Stretch.rangeText(now: Instant, yourZone: TimeZone, is24Hour: Boolean): String {
+    val start = this.start.toLocalDateTime(yourZone)
     val isToday = start.date == now.toLocalDateTime(yourZone).date
     val day = if (isToday) "" else "${start.dayOfWeek.shortName()} "
-    return SharedLine("Awake $day${formatRange(start, end, is24Hour)}", SharedLine.Tap.GoTo(landing))
+    return day + formatRange(start, end.toLocalDateTime(yourZone), is24Hour)
 }

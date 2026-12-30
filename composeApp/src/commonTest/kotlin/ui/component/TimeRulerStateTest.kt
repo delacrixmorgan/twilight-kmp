@@ -173,4 +173,17 @@ class TimeRulerStateTest {
         }
         assertEquals(0.34f, ruler.scale, 0.01f)
     }
+
+    @Test
+    fun `Given a short ruler When held and let go Then it zooms in and goes back to being zoomed out`() {
+        ruler.restingScale = ZOOMED_OUT_SCALE
+        repeat(100) { ruler.changeGear(16, isStill = true) }
+        assertEquals(ZOOMED_OUT_SCALE, ruler.scale)
+        ruler.press(0)
+        repeat(100) { ruler.changeGear(16, isStill = true) }
+        assertTrue(ruler.scale > 5f, "${ruler.scale}")
+        ruler.stop()
+        repeat(100) { ruler.changeGear(16, isStill = true) }
+        assertEquals(ZOOMED_OUT_SCALE, ruler.scale)
+    }
 }

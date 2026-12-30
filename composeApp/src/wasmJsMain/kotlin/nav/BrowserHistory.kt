@@ -12,9 +12,9 @@ private const val PERSON = "#person"
 
 private val Routes.fragment: String
     get() = when (this) {
-        Routes.Today -> ""
+        // The sheet has no address, so a refresh or a shared link opens Today without it.
+        Routes.Today, Routes.WhoItsFor -> ""
         Routes.Settings -> "#settings"
-        Routes.AppInfo -> "#app-info"
         is Routes.Person -> if (id == null) PERSON else "$PERSON/$id"
     }
 
@@ -22,8 +22,7 @@ private val Routes.fragment: String
 private val Routes.path: List<Routes>
     get() = when (this) {
         Routes.Today -> listOf(this)
-        Routes.Settings, is Routes.Person -> listOf(Routes.Today, this)
-        Routes.AppInfo -> listOf(Routes.Today, Routes.Settings, this)
+        Routes.WhoItsFor, Routes.Settings, is Routes.Person -> listOf(Routes.Today, this)
     }
 
 /** Today for anything unknown, such as the "#location/zone" of older versions. */
@@ -31,8 +30,10 @@ private fun routeFromUrl(): Routes {
     val fragment = window.location.hash
     return when {
         fragment.startsWith("$PERSON/") -> Routes.Person(fragment.removePrefix("$PERSON/"))
-        else -> listOf(Routes.Settings, Routes.AppInfo, Routes.Person()).firstOrNull { it.fragment == fragment }
-            ?: Routes.Today
+        // App info was a screen of its own in older versions.
+        fragment == Routes.Settings.fragment || fragment == "#app-info" -> Routes.Settings
+        fragment == PERSON -> Routes.Person()
+        else -> Routes.Today
     }
 }
 
@@ -56,6 +57,9 @@ suspend fun BackStack.bindToBrowserHistory() = coroutineScope {
         if (route == inBrowser) return
         if (route in inBrowser.path) {
             window.history.go(route.path.size - inBrowser.path.size)
+        } else if (inBrowser == Routes.WhoItsFor) {
+            // Another screen opened from under the sheet, and going back shouldn't take two steps.
+            window.history.replaceState(HISTORY_STATE, "", route.url())
         } else {
             (route.path - inBrowser.path.toSet()).forEach {
                 window.history.pushState(HISTORY_STATE, "", it.url())

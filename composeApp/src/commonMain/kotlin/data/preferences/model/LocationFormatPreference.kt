@@ -1,28 +1,20 @@
 package data.preferences.model
 
-enum class LocationFormatPreference {
-    Place,
-    PlaceWithGMT,
-    Person,
-    PersonWithGMT;
+/**
+ * What people go by, and whether their GMT offset is shown. In Settings they're two choices.
+ *
+ * Saved by name as one value, so renaming any of these would lose what people have chosen.
+ */
+enum class LocationFormatPreference(val showsNames: Boolean, val showsOffset: Boolean) {
+    Place(showsNames = false, showsOffset = false),
+    PlaceWithGMT(showsNames = false, showsOffset = true),
+    Person(showsNames = true, showsOffset = false),
+    PersonWithGMT(showsNames = true, showsOffset = true);
+
+    fun with(showsNames: Boolean = this.showsNames, showsOffset: Boolean = this.showsOffset): LocationFormatPreference =
+        entries.first { it.showsNames == showsNames && it.showsOffset == showsOffset }
 
     companion object {
-        val Default = Place
+        val Default = Person
     }
-
-    val label: String
-        get() = when (this) {
-            Place -> "Place"
-            PlaceWithGMT -> "Place GMT Offset"
-            Person -> "Person"
-            PersonWithGMT -> "Person GMT Offset"
-        }
-
-    val description: String
-        get() = when (this) {
-            Place -> "Melbourne"
-            PlaceWithGMT -> "Melbourne GMT +10:00"
-            Person -> "Aerith Gainsborough"
-            PersonWithGMT -> "Aerith Gainsborough GMT +10:00"
-        }
 }

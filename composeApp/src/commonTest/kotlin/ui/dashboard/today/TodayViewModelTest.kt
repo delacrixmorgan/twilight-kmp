@@ -4,6 +4,7 @@ package ui.dashboard.today
 
 import data.daylight.AppPresence
 import data.daylight.HalfOfDay
+import data.daylight.SharedFromNow
 import data.daylight.SharedLine
 import data.daylight.TimeText
 import data.daylight.WhoCounts
@@ -21,6 +22,7 @@ import fakes.FakeLocations
 import fakes.FakePreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -311,5 +313,96 @@ class TodayViewModelTest {
             assertTrue(state.people.isEmpty())
             assertEquals("Mum", state.removedName)
         }
+    }
+
+    private val ticked get() = state.whoItsFor.people.filter { it.isChosen }.map { it.label }
+    private suspend fun savedChoice() = preferences.getWhoCounts().first()
+
+    private fun TestScope.onAction(action: TodayAction) {
+        viewModel.onAction(action)
+        runCurrent()
+    }
+
+    @Test
+    fun `Given everyone counts When choosing Then all are ticked with the furthest ahead first`() = todayTest {
+        onAction(TodayAction.OnWhoOpened)
+        val people = state.whoItsFor.people
+        assertEquals(listOf("Mum", "Aya", "Priya", "Lars", "Theo"), people.map { it.label })
+        assertEquals(listOf("Melbourne", "Tokyo", "Kolkata", "Amsterdam", "New York"), people.map { it.beside })
+        assertTrue(state.whoItsFor.isEveryone)
+        assertEquals(SharedFromNow("All awake", "19:30\u201320:30"), state.whoItsFor.shared)
+    }
+
+    @Test
+    fun `Given places are shown When choosing Then the name goes beside the city`() {
+        preferences = FakePreferences(locationFormat = LocationFormatPreference.Place)
+        locations = FakeLocations(mum, aya.copy(name = ""))
+        todayTest {
+            assertEquals(listOf("Melbourne", "Tokyo"), state.whoItsFor.people.map { it.label })
+            assertEquals(listOf("Mum", null), state.whoItsFor.people.map { it.beside })
+        }
+    }
+
+    @Test
+    fun `Given boxes are ticked When it changes Then Today and what is saved follow at once`() = todayTest {
+        onAction(TodayAction.OnWhoOpened)
+        onAction(TodayAction.OnEveryoneTicked)
+        onAction(TodayAction.OnPersonTicked(lars.id))
+        onAction(TodayAction.OnPersonTicked(theo.id))
+        assertEquals(listOf("Lars", "Theo"), ticked)
+        assertEquals(SharedFromNow("All awake", "19:30\u201323:00"), state.whoItsFor.shared)
+        assertEquals("You, Theo and Lars", state.whoCounts)
+        assertEquals("Awake 19:30\u201323:00", state.sharedLine?.text)
+        assertEquals(5, state.people.size, "The rest are still on Today")
+        assertEquals(WhoCounts.Only(setOf(lars.id, theo.id)), savedChoice())
+
+        onAction(TodayAction.OnWhoClosed)
+        assertEquals("You, Theo and Lars", state.whoCounts)
+    }
+
+    @Test
+    fun `Given all but one are ticked When the last one is Then everyone counts again`() = todayTest {
+        onAction(TodayAction.OnWhoOpened)
+        onAction(TodayAction.OnPersonTicked(mum.id))
+        assertFalse(state.whoItsFor.isEveryone)
+        assertEquals("You and 4 others", state.whoCounts)
+        onAction(TodayAction.OnPersonTicked(mum.id))
+        assertTrue(state.whoItsFor.isEveryone)
+        assertEquals(WhoCounts.Everyone, savedChoice())
+    }
+
+    @Test
+    fun `Given nobody is ticked When it closes Then the choice from before is back`() = todayTest {
+        preferences.saveWhoCounts(WhoCounts.Only(setOf(mum.id, aya.id)))
+        runCurrent()
+        onAction(TodayAction.OnWhoOpened)
+        onAction(TodayAction.OnPersonTicked(mum.id))
+        assertEquals(WhoCounts.Only(setOf(aya.id)), savedChoice())
+        onAction(TodayAction.OnPersonTicked(aya.id))
+        assertTrue(state.whoItsFor.isNobody)
+        assertEquals("Choose at least one person", state.whoItsFor.shared.words)
+        assertTrue(state.shared.isEmpty())
+        assertNull(state.sharedLine)
+        // The app may be closed from here too.
+        assertEquals(WhoCounts.Only(setOf(mum.id, aya.id)), savedChoice())
+
+        onAction(TodayAction.OnWhoClosed)
+        assertEquals(listOf("Mum", "Aya"), ticked)
+        assertEquals("You, Aya and Mum", state.whoCounts)
+    }
+
+    @Test
+    fun `Given time was moved When choosing Then the sheet still counts from now`() = todayTest {
+        move("2026-12-31T10:00")
+        settle("2026-12-31T10:00")
+        assertEquals(SharedFromNow("All awake", "19:30\u201320:30"), state.whoItsFor.shared)
+    }
+
+    @Test
+    fun `Given someone removed When choosing who counts Then it is too late to undo`() = todayTest {
+        removeMum()
+        onAction(TodayAction.OnWhoOpened)
+        assertNull(state.removedName)
+        assertEquals(listOf("Aya", "Priya", "Lars", "Theo"), ticked)
     }
 }
