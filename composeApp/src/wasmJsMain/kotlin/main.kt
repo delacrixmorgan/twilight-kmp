@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.ComposeViewport
-import data.locationform.LocationFormRepository
 import di.initKoin
 import kotlinx.browser.document
 import kotlinx.coroutines.delay
@@ -25,11 +24,11 @@ private val FontTimeout = 5.seconds
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
     loadTimeZones()
-    val form = initKoin().koin.get<LocationFormRepository>()
+    initKoin()
 
     ComposeViewport(document.body!!) {
         if (fontsReady()) {
-            App(onBackStackReady = { it.bindToBrowserHistory(form) })
+            App(onBackStackReady = { it.bindToBrowserHistory() })
             // The loading screen is plain HTML in index.html, so it shows while this code downloads.
             LaunchedEffect(Unit) { document.getElementById("loading")?.remove() }
         }

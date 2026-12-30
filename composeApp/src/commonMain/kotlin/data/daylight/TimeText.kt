@@ -21,6 +21,8 @@ private const val EN_DASH = '\u2013'
 enum class HalfOfDay(val label: String) {
     Am("am"),
     Pm("pm");
+
+    val other get() = if (this == Am) Pm else Am
 }
 
 val LocalTime.halfOfDay get() = if (hour < 12) HalfOfDay.Am else HalfOfDay.Pm

@@ -26,7 +26,7 @@ class MexicoZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Mexico", "MX", "🇲🇽"),
                 keywords = listOf("Mexico City", "Guadalajara", "Puebla", "Monterrey", "León", "Toluca"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

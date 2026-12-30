@@ -1,3 +1,4 @@
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
@@ -24,7 +25,6 @@ actual val rateUsStoreLink: String by lazy { "https://github.com/delacrixmorgan/
 
 actual fun platformModule() = module {
     single(named(LocalDataStore.Preferences.name)) { dataStore(LocalDataStore.Preferences.path()) }
-    single(named(LocalDataStore.CreateNewLocation.name)) { dataStore(LocalDataStore.CreateNewLocation.path()) }
     single {
         val driver = NativeSqliteDriver(TwilightDatabase.Schema, "twilight.db")
         TwilightDatabaseWrapper(TwilightDatabase(driver))
@@ -65,3 +65,5 @@ actual fun getVersionCode(): String {
 actual fun getVersionName(): String {
     return NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "Unknown"
 }
+
+actual val shortLineTrim = LineHeightStyle.Trim.None

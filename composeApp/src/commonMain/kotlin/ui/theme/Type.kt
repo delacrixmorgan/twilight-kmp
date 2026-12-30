@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
+import shortLineTrim
 import twilight.composeapp.generated.resources.Res
 import twilight.composeapp.generated.resources.red_hat_display_medium
 import twilight.composeapp.generated.resources.red_hat_display_regular
@@ -53,10 +54,9 @@ fun twilightTextStyle(
     letterSpacing = letterSpacing.em,
     lineHeight = lineHeight.em,
     // Every line exactly as tall as asked, the first and last too, so things can be placed by it.
-    // Trimming is what makes a line shorter than the font's own, but it would also shorten a taller one.
     lineHeightStyle = LineHeightStyle(
         alignment = LineHeightStyle.Alignment.Center,
-        trim = if (lineHeight < FONT_LINE_HEIGHT) LineHeightStyle.Trim.Both else LineHeightStyle.Trim.None,
+        trim = if (lineHeight < FONT_LINE_HEIGHT) shortLineTrim else LineHeightStyle.Trim.None,
         mode = LineHeightStyle.Mode.Tight,
     ),
 )

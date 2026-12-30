@@ -14,12 +14,12 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/New_York" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "\uD83C\uDDFA\uD83C\uDDF8"),
-                keywords = listOf("Ohio", "Cincinnati"),
+                keywords = listOf("Ohio", "Cincinnati", "Eastern Time", "New York", "Washington", "Boston", "Miami", "Atlanta", "Philadelphia", "Orlando", "Charlotte", "Pittsburgh", "Cleveland", "Columbus"),
             )
             "$region/Los_Angeles" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "\uD83C\uDDFA\uD83C\uDDF8"),
-                keywords = listOf("California", "San Francisco", "Cupertino", "Mountain View"),
+                keywords = listOf("California", "San Francisco", "Cupertino", "Mountain View", "Pacific Time", "Los Angeles", "San Diego", "San Jose", "Sacramento", "Seattle", "Portland", "Las Vegas"),
             )
             "$region/Chicago" -> Zone(
                 zoneIdString, region,
@@ -39,7 +39,7 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Anchorage" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "\uD83C\uDDFA\uD83C\uDDF8"),
-                keywords = listOf("Alaska", "Anchorage", "Fairbanks", "Juneau", "Wasilla", "Sitka", "Ketchikan"),
+                keywords = listOf("Alaska", "Anchorage", "Fairbanks", "Juneau", "Wasilla", "Sitka", "Ketchikan", "Unalaska"),
             )
             "$region/Detroit" -> Zone(
                 zoneIdString, region,
@@ -49,7 +49,7 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Toronto" -> Zone(
                 zoneIdString, region,
                 country = listOf("Canada", "CA", "\uD83C\uDDE8\uD83C\uDDE6"),
-                keywords = listOf("Ontario", "Quebec", "Toronto", "Montreal", "Ottawa", "Mississauga", "Hamilton", "Quebec City", "Markham", "Brampton"),
+                keywords = listOf("Ontario", "Quebec", "Toronto", "Montreal", "Ottawa", "Mississauga", "Hamilton", "Quebec City", "Markham", "Brampton", "Thunder Bay"),
             )
             "$region/Vancouver" -> Zone(
                 zoneIdString, region,
@@ -59,7 +59,7 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Edmonton" -> Zone(
                 zoneIdString, region,
                 country = listOf("Canada", "CA", "\uD83C\uDDE8\uD83C\uDDE6"),
-                keywords = listOf("Alberta", "Calgary", "Edmonton", "Red Deer", "Lethbridge", "Fort McMurray"),
+                keywords = listOf("Alberta", "Calgary", "Edmonton", "Red Deer", "Lethbridge", "Fort McMurray", "Yellowknife"),
             )
             "$region/Winnipeg" -> Zone(
                 zoneIdString, region,
@@ -79,7 +79,7 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Mexico_City" -> Zone(
                 zoneIdString, region,
                 country = listOf("Mexico", "MX", "\uD83C\uDDF2\uD83C\uDDFD"),
-                keywords = listOf("Mexico City", "Guadalajara", "Puebla", "Ecatepec", "Le\u00F3n", "Toluca", "Quer\u00E9taro", "M\u00E9rida", "Ciudad Ju\u00E1rez"),
+                keywords = listOf("Mexico City", "Guadalajara", "Puebla", "Ecatepec", "Le\u00F3n", "Toluca", "Quer\u00E9taro"),
             )
             "$region/Tijuana" -> Zone(
                 zoneIdString, region,
@@ -201,7 +201,7 @@ class AmericaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Paraguay", "PY", "\uD83C\uDDF5\uD83C\uDDFE"),
                 keywords = listOf("Asunci\u00F3n", "Ciudad del Este", "San Lorenzo", "Luque", "Capiat\u00E1", "Lambar\u00E9"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

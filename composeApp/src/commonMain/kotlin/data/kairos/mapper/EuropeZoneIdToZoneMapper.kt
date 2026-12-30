@@ -14,12 +14,12 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Lisbon" -> Zone(
                 zoneIdString, region,
                 country = listOf("Portugal", "PT", "\uD83C\uDDF5\uD83C\uDDF9"),
-                keywords = listOf("Lisbon", "Porto", "Vila Nova de Gaia", "Amadora", "Braga", "Setúbal", "Coimbra", "Funchal", "Almada", "Aveiro"),
+                keywords = listOf("Lisbon", "Porto", "Vila Nova de Gaia", "Amadora", "Braga", "Setúbal", "Coimbra", "Almada", "Aveiro"),
             )
             "$region/Madrid" -> Zone(
                 zoneIdString, region,
                 country = listOf("Spain", "ES", "\uD83C\uDDEA\uD83C\uDDF8"),
-                keywords = listOf("Madrid", "Barcelona", "Valencia", "Seville", "Zaragoza", "Málaga", "Murcia", "Palma", "Las Palmas", "Bilbao"),
+                keywords = listOf("Madrid", "Barcelona", "Valencia", "Seville", "Zaragoza", "Málaga", "Murcia", "Palma", "Bilbao"),
             )
             "$region/Paris" -> Zone(
                 zoneIdString, region,
@@ -76,12 +76,20 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Austria", "AT", "\uD83C\uDDE6\uD83C\uDDF9"),
                 keywords = listOf("Vienna", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "Villach", "Wels", "Sankt Pölten", "Dornbirn")
             )
-            "$region/London",
-            "$region/Isle_of_Man",
+            "$region/London" -> Zone(
+                zoneIdString, region,
+                country = listOf("United Kingdom", "UK", "\uD83C\uDDEC\uD83C\uDDE7"),
+                keywords = listOf("London", "Bristol", "Liverpool", "Manchester", "Birmingham", "Leeds", "Edinburgh", "Glasgow", "Cardiff", "Belfast")
+            )
+            "$region/Isle_of_Man" -> Zone(
+                zoneIdString, region,
+                country = listOf("United Kingdom", "UK", "\uD83C\uDDEC\uD83C\uDDE7"),
+                keywords = listOf("Isle of Man", "Douglas")
+            )
             "$region/Jersey" -> Zone(
                 zoneIdString, region,
                 country = listOf("United Kingdom", "UK", "\uD83C\uDDEC\uD83C\uDDE7"),
-                keywords = listOf("London", "Bristol", "Liverpool")
+                keywords = listOf("Jersey", "Saint Helier")
             )
             "$region/Dublin" -> Zone(
                 zoneIdString, region,
@@ -150,13 +158,15 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             )
             "$region/Tirane" -> Zone(
                 zoneIdString, region,
+                name = "Tirana",
                 country = listOf("Albania", "AL", "\uD83C\uDDE6\uD83C\uDDF1"),
                 keywords = listOf("Tirana", "Durrës", "Vlorë", "Shkodër", "Fier", "Kamëz", "Korçë", "Fier-Çifçi", "Berat", "Lushnjë")
             )
             "$region/Belgrade" -> Zone(
                 zoneIdString, region,
-                country = listOf("Serbia", "Kosovo", "RS", "XK"),
-                keywords = listOf("Belgrade", "Novi Sad", "Niš", "Kragujevac", "Subotica", "Zrenjanin", "Pančevo", "Čačak", "Novi Pazar", "Kraljevo", "Pristina", "Prizren", "Peć", "Gjakova", "Mitrovica", "Ferizaj", "Gjilan", "Kosovska Mitrovica", "Podujevo", "Vučitrn")
+                country = listOf("Serbia", "RS", "\uD83C\uDDF7\uD83C\uDDF8"),
+                keywords = listOf("Belgrade", "Novi Sad", "Niš", "Kragujevac", "Subotica", "Zrenjanin", "Pančevo", "Čačak", "Novi Pazar", "Kraljevo"),
+                neighbours = mapOf("Kosovo" to listOf("Pristina", "Prizren", "Peć", "Gjakova", "Mitrovica", "Ferizaj", "Gjilan", "Kosovska Mitrovica", "Podujevo", "Vučitrn")),
             )
             "$region/Skopje" -> Zone(
                 zoneIdString, region,
@@ -183,8 +193,10 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Moldova", "MD", "\uD83C\uDDF2\uD83C\uDDE9"),
                 keywords = listOf("Chișinău", "Tiraspol", "Bălți", "Bender", "Rîbnița", "Cahul", "Ungheni", "Soroca", "Orhei", "Dubăsari")
             )
+            "$region/Kyiv",
             "$region/Kiev" -> Zone(
                 zoneIdString, region,
+                name = "Kyiv",
                 country = listOf("Ukraine", "UA", "\uD83C\uDDFA\uD83C\uDDE6"),
                 keywords = listOf("Kyiv", "Kharkiv", "Odesa", "Dnipro", "Donetsk", "Zaporizhzhia", "Lviv", "Kryvyi Rih", "Mykolaiv", "Mariupol")
             )
@@ -221,7 +233,7 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Moscow" -> Zone(
                 zoneIdString, region,
                 country = listOf("Russia", "RU", "\uD83C\uDDF7\uD83C\uDDFA"),
-                keywords = listOf("Moscow", "Saint Petersburg", "Novosibirsk", "Yekaterinburg", "Nizhny Novgorod", "Kazan", "Chelyabinsk", "Omsk", "Samara", "Rostov-on-Don")
+                keywords = listOf("Moscow", "Saint Petersburg", "Nizhny Novgorod", "Kazan", "Rostov-on-Don")
             )
             "$region/Budapest" -> Zone(
                 zoneIdString, region,
@@ -243,7 +255,7 @@ class EuropeZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Cyprus", "CY", "\uD83C\uDDE8\uD83C\uDDFE"),
                 keywords = listOf("Nicosia", "Limassol", "Larnaca", "Famagusta", "Paphos", "Kyrenia")
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

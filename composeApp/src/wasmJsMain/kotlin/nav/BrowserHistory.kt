@@ -1,31 +1,38 @@
 package nav
 
 import androidx.compose.runtime.snapshotFlow
-import data.locationform.LocationFormRepository
 import kotlinx.browser.window
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.w3c.dom.events.Event
 
-/** Every screen, with its URL and the screen that Back leads to. */
-private enum class Page(val fragment: String, val route: Routes, val parent: Page?) {
-    Today("", Routes.Today, null),
-    Settings("#settings", Routes.Settings, Today),
-    AppInfo("#app-info", Routes.AppInfo, Settings),
-    SelectZone("#location/zone", Routes.FormSelectZone, Today),
-    SetupName("#location/name", Routes.FormSetupName, SelectZone),
-    Summary("#location/summary", Routes.FormSummary, SetupName);
+private const val PERSON = "#person"
 
-    /** From Today down to this page, which is also the back stack when it's showing. */
-    val path: List<Page> get() = parent?.path.orEmpty() + this
+private val Routes.fragment: String
+    get() = when (this) {
+        Routes.Today -> ""
+        Routes.Settings -> "#settings"
+        Routes.AppInfo -> "#app-info"
+        is Routes.Person -> if (id == null) PERSON else "$PERSON/$id"
+    }
 
-    companion object {
-        fun fromUrl(): Page = entries.firstOrNull { it.fragment == window.location.hash } ?: Today
+/** The screens from Today down to this one, which are also the back stack when it's showing. */
+private val Routes.path: List<Routes>
+    get() = when (this) {
+        Routes.Today -> listOf(this)
+        Routes.Settings, is Routes.Person -> listOf(Routes.Today, this)
+        Routes.AppInfo -> listOf(Routes.Today, Routes.Settings, this)
+    }
 
-        fun from(route: Routes): Page = entries.first { it.route == route }
+/** Today for anything unknown, such as the "#location/zone" of older versions. */
+private fun routeFromUrl(): Routes {
+    val fragment = window.location.hash
+    return when {
+        fragment.startsWith("$PERSON/") -> Routes.Person(fragment.removePrefix("$PERSON/"))
+        else -> listOf(Routes.Settings, Routes.AppInfo, Routes.Person()).firstOrNull { it.fragment == fragment }
+            ?: Routes.Today
     }
 }
 
@@ -36,60 +43,42 @@ private enum class Page(val fragment: String, val route: Routes, val parent: Pag
  * When the app goes back, so does the browser, instead of getting a new history entry. Otherwise the
  * Back button would reopen a form that has already been saved.
  */
-suspend fun BackStack.bindToBrowserHistory(form: LocationFormRepository) = coroutineScope {
+suspend fun BackStack.bindToBrowserHistory() = coroutineScope {
     val backStack = this@bindToBrowserHistory
-    val requestedPage = Page.fromUrl()
+    val requested = routeFromUrl()
 
     // The state marks the entries that are ours, which also survive a refresh. Without it the app
-    // was opened by its URL, so there's no history behind this page yet.
-    var browserPage = requestedPage
-    if (window.history.state == null) {
-        window.history.replaceState(HISTORY_STATE, "", Page.Today.url())
-        browserPage = Page.Today
-    }
+    // was opened by its URL, so there's no history behind this screen yet.
+    var inBrowser = if (window.history.state == null) Routes.Today else requested
+    window.history.replaceState(HISTORY_STATE, "", inBrowser.url())
 
-    fun syncBrowser(page: Page) {
-        if (page == browserPage) return
-        if (page in browserPage.path) {
-            window.history.go(page.path.size - browserPage.path.size)
+    fun syncBrowser(route: Routes) {
+        if (route == inBrowser) return
+        if (route in inBrowser.path) {
+            window.history.go(route.path.size - inBrowser.path.size)
         } else {
-            (page.path - browserPage.path.toSet()).forEach {
+            (route.path - inBrowser.path.toSet()).forEach {
                 window.history.pushState(HISTORY_STATE, "", it.url())
             }
         }
-        browserPage = page
+        inBrowser = route
     }
 
     launch {
-        backStack.show(form.firstIncompletePage(requestedPage).routes)
-        snapshotFlow { Page.from(backStack.last()) }.collect { syncBrowser(it) }
+        backStack.show(requested.path)
+        snapshotFlow { backStack.last() }.collect { syncBrowser(it) }
     }
     launch {
         popStateEvents().collect {
-            browserPage = Page.fromUrl()
-            val page = form.firstIncompletePage(browserPage)
-            backStack.show(page.routes)
-            syncBrowser(page)
+            inBrowser = routeFromUrl()
+            backStack.show(inBrowser.path)
         }
     }
 }
 
 private val HISTORY_STATE = "twilight".toJsString()
 
-private val Page.routes get() = path.map { it.route }
-
-private fun Page.url() = window.location.pathname + window.location.search + fragment
-
-/** The later form steps can't be shown without the answers of the earlier ones. */
-private suspend fun LocationFormRepository.firstIncompletePage(page: Page): Page {
-    if (page != Page.SetupName && page != Page.Summary) return page
-    val location = observeLocation().first()
-    return when {
-        location.zoneId.isNullOrBlank() -> Page.SelectZone
-        page == Page.Summary && location.label.isNullOrBlank() -> Page.SetupName
-        else -> page
-    }
-}
+private fun Routes.url() = window.location.pathname + window.location.search + fragment
 
 private fun popStateEvents() = callbackFlow {
     val listener: (Event) -> Unit = { trySend(Unit) }

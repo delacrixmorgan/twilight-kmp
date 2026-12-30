@@ -14,18 +14,15 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import ui.dashboard.settings.SettingsScreen
 import ui.dashboard.settings.SettingsViewModel
 import ui.dashboard.settings.appinfo.AppInfoScreen
 import ui.dashboard.settings.appinfo.AppInfoViewModel
 import ui.dashboard.today.TodayScreen
 import ui.dashboard.today.TodayViewModel
-import ui.form.name.SetupNameScreen
-import ui.form.name.SetupNameViewModel
-import ui.form.summary.SummaryScreen
-import ui.form.summary.SummaryViewModel
-import ui.form.zone.SelectZoneScreen
-import ui.form.zone.SelectZoneViewModel
+import ui.person.PersonScreen
+import ui.person.PersonViewModel
 import ui.theme.LocalTwilightColors
 
 /**
@@ -61,12 +58,21 @@ fun TwilightNavHost(
                     isDark = isDark,
                     onAction = viewModel::onAction,
                     onOpenSettings = { backStack.open(Routes.Settings) },
-                    onOpenForm = { backStack.open(Routes.FormSelectZone) },
+                    onOpenPerson = { backStack.open(Routes.Person(it)) },
                     onDarkTextChange = { todayHasDarkText = it },
                 )
             }
             settingsEntries(backStack)
-            formEntries(backStack)
+            entry<Routes.Person> { route ->
+                val viewModel = koinViewModel<PersonViewModel> { parametersOf(route.id) }
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                PersonScreen(
+                    state = state,
+                    onAction = viewModel::onAction,
+                    onBack = backStack::goBack,
+                    onDone = backStack::goBackToToday,
+                )
+            }
         },
     )
     LaunchedEffect(backStack) { onBackStackReady(backStack) }
@@ -87,38 +93,5 @@ private fun EntryProviderScope<Routes>.settingsEntries(backStack: BackStack) {
     entry<Routes.AppInfo> {
         val viewModel = koinViewModel<AppInfoViewModel>()
         AppInfoScreen(effects = viewModel.effects, onAction = viewModel::onAction, onBack = backStack::goBack)
-    }
-}
-
-private fun EntryProviderScope<Routes>.formEntries(backStack: BackStack) {
-    entry<Routes.FormSelectZone> {
-        val viewModel = koinViewModel<SelectZoneViewModel>()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        SelectZoneScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            onSaved = { backStack.open(Routes.FormSetupName) },
-            onBack = backStack::goBack,
-        )
-    }
-    entry<Routes.FormSetupName> {
-        val viewModel = koinViewModel<SetupNameViewModel>()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        SetupNameScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            onSaved = { backStack.open(Routes.FormSummary) },
-            onBack = backStack::goBack,
-        )
-    }
-    entry<Routes.FormSummary> {
-        val viewModel = koinViewModel<SummaryViewModel>()
-        val state by viewModel.state.collectAsStateWithLifecycle()
-        SummaryScreen(
-            state = state,
-            onAction = viewModel::onAction,
-            onSaved = backStack::goBackToToday,
-            onBack = backStack::goBack,
-        )
     }
 }

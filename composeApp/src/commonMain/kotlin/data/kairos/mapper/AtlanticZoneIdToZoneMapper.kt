@@ -11,11 +11,15 @@ class AtlanticZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
 
     override fun invoke(input: List<String>): List<Zone> = input.map { zoneIdString ->
         when (zoneIdString) {
-            "$region/Azores",
+            "$region/Azores" -> Zone(
+                zoneIdString, region,
+                country = listOf("Portugal", "PT", "🇵🇹"),
+                keywords = listOf("Azores", "Ponta Delgada", "Angra do Heroísmo", "Horta"),
+            )
             "$region/Madeira" -> Zone(
                 zoneIdString, region,
                 country = listOf("Portugal", "PT", "🇵🇹"),
-                keywords = listOf("Ponta Delgada", "Angra do Heroísmo", "Horta", "Funchal", "Azores", "Madeira"),
+                keywords = listOf("Madeira", "Funchal"),
             )
             "$region/Bermuda" -> Zone(
                 zoneIdString, region,
@@ -24,6 +28,7 @@ class AtlanticZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             )
             "$region/Canary" -> Zone(
                 zoneIdString, region,
+                name = "Canary Islands",
                 country = listOf("Spain", "ES", "🇪🇸"),
                 keywords = listOf("Las Palmas", "Santa Cruz de Tenerife", "Canary Islands", "Tenerife", "Gran Canaria", "Lanzarote"),
             )
@@ -35,6 +40,7 @@ class AtlanticZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Faeroe",
             "$region/Faroe" -> Zone(
                 zoneIdString, region,
+                name = "Faroe Islands",
                 country = listOf("Faroe Islands", "FO", "🇫🇴"),
                 keywords = listOf("Tórshavn", "Klaksvík", "Runavík", "Tvøroyri", "Faroe Islands"),
             )
@@ -63,7 +69,7 @@ class AtlanticZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Falkland Islands", "FK", "🇫🇰"),
                 keywords = listOf("Stanley", "Mount Pleasant", "Falkland Islands"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

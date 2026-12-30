@@ -158,11 +158,15 @@ class AfricaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Rwanda", "RW", "🇷🇼"),
                 keywords = listOf("Kigali", "Butare", "Gitarama", "Ruhengeri", "Gisenyi", "Byumba"),
             )
-            "$region/Kinshasa",
+            "$region/Kinshasa" -> Zone(
+                zoneIdString, region,
+                country = listOf("DR Congo", "Democratic Republic of the Congo", "CD", "🇨🇩"),
+                keywords = listOf("Kinshasa"),
+            )
             "$region/Lubumbashi" -> Zone(
                 zoneIdString, region,
                 country = listOf("DR Congo", "Democratic Republic of the Congo", "CD", "🇨🇩"),
-                keywords = listOf("Kinshasa", "Lubumbashi", "Mbuji-Mayi", "Kananga", "Kisangani", "Bukavu", "Goma"),
+                keywords = listOf("Lubumbashi", "Mbuji-Mayi", "Kananga", "Kisangani", "Bukavu", "Goma"),
             )
             "$region/Lagos" -> Zone(
                 zoneIdString, region,
@@ -269,7 +273,7 @@ class AfricaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Namibia", "NA", "🇳🇦"),
                 keywords = listOf("Windhoek", "Rundu", "Walvis Bay", "Oshakati", "Swakopmund", "Katima Mulilo"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

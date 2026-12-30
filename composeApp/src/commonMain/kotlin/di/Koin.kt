@@ -1,10 +1,11 @@
 package di
 
+import androidx.lifecycle.SavedStateHandle
 import com.delacrixmorgan.twilight.TwilightDatabase
 import data.daylight.AppPresence
+import data.kairos.CitySearch
 import data.kairos.KairosRepository
-import data.locationform.LocationFormRepository
-import data.locationform.LocationFormRepositoryImpl
+import data.location.RemovedPerson
 import data.preferences.PreferencesRepository
 import data.preferences.PreferencesRepositoryImpl
 import org.koin.core.context.startKoin
@@ -15,9 +16,7 @@ import platformModule
 import ui.dashboard.settings.SettingsViewModel
 import ui.dashboard.settings.appinfo.AppInfoViewModel
 import ui.dashboard.today.TodayViewModel
-import ui.form.name.SetupNameViewModel
-import ui.form.summary.SummaryViewModel
-import ui.form.zone.SelectZoneViewModel
+import ui.person.PersonViewModel
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
     startKoin {
@@ -33,11 +32,11 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
 
 fun viewModelModule() = module {
     viewModel { TodayViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { (id: String?) ->
+        PersonViewModel(id, get<SavedStateHandle>(), get(), get(), get(), get(), get())
+    }
     viewModel { SettingsViewModel(get(), get()) }
     viewModel { AppInfoViewModel() }
-    viewModel { SetupNameViewModel(get(), get()) }
-    viewModel { SelectZoneViewModel(get(), get()) }
-    viewModel { SummaryViewModel(get(), get()) }
 }
 
 fun serviceModule() = module {
@@ -48,7 +47,8 @@ fun repositoryModule() = module {
     single { AppPresence() }
     single<KairosRepository> { KairosRepository() }
     single<PreferencesRepository> { PreferencesRepositoryImpl() }
-    single<LocationFormRepository> { LocationFormRepositoryImpl() }
+    single { CitySearch(get()) }
+    single { RemovedPerson() }
 }
 
 fun mapperModule() = module {

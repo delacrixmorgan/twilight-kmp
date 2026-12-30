@@ -6,17 +6,17 @@ import data.daylight.AppPresence
 import data.daylight.HalfOfDay
 import data.daylight.SharedLine
 import data.daylight.TimeText
+import data.daylight.WhoCounts
 import data.daylight.at
 import data.daylight.hours
 import data.daylight.kualaLumpur
 import data.daylight.now
 import data.daylight.person
 import data.kairos.KairosRepository
-import data.locationform.model.NewLocationData
+import data.location.RemovedPerson
 import data.preferences.DeviceClock
 import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
-import fakes.FakeLocationForm
 import fakes.FakeLocations
 import fakes.FakePreferences
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +50,7 @@ class TodayViewModelTest {
 
     private var preferences = FakePreferences()
     private var locations = FakeLocations(theo, lars, priya, aya, mum)
-    private val form = FakeLocationForm()
+    private val removedPerson = RemovedPerson()
     private lateinit var presence: AppPresence
     private lateinit var viewModel: TodayViewModel
     private val state get() = viewModel.uiState.value
@@ -69,7 +69,7 @@ class TodayViewModelTest {
             preferences = preferences,
             repository = locations,
             kairosRepository = KairosRepository(),
-            locationFormRepository = form,
+            removedPerson = removedPerson,
             deviceClock = DeviceClock { true },
             presence = presence,
             clock = clock,
@@ -238,36 +238,78 @@ class TodayViewModelTest {
         }
     }
 
-    @Test
-    fun `Given leftovers in the form When adding someone Then it opens empty`() = todayTest {
-        form.saveName("Leftover")
-        viewModel.onAction(TodayAction.OnAddClicked)
+    /** What the person screen does. */
+    private suspend fun TestScope.removeMum() {
+        locations.deleteLocation(mum.id)
+        removedPerson.keep(mum)
         runCurrent()
-        assertTrue(state.isFormReady)
-        assertEquals(NewLocationData(), form.location.value)
-        viewModel.onAction(TodayAction.OnFormOpened)
-        runCurrent()
-        assertFalse(state.isFormReady)
     }
 
     @Test
-    fun `Given a person When editing Then the form has their details`() = todayTest {
-        viewModel.onAction(TodayAction.OnPersonClicked(mum.id))
-        runCurrent()
-        assertEquals(mum, state.selectedPerson)
-        viewModel.onAction(TodayAction.OnEditClicked(mum))
-        runCurrent()
-        assertNull(state.selectedPerson)
-        assertTrue(state.isFormReady)
-        assertEquals(NewLocationData(mum.id, mum.name, mum.regionName, mum.zoneId), form.location.value)
-    }
-
-    @Test
-    fun `Given a person When deleted Then they are gone and the dialog too`() = todayTest {
-        viewModel.onAction(TodayAction.OnPersonClicked(mum.id))
-        viewModel.onAction(TodayAction.OnDeleteClicked(mum))
-        runCurrent()
-        assertNull(state.selectedPerson)
+    fun `Given someone removed When undone Then they are back where they were`() = todayTest {
+        preferences.saveWhoCounts(WhoCounts.Only(setOf(mum.id, aya.id)))
+        removeMum()
+        assertEquals("Mum", state.removedName)
         assertEquals(listOf("Aya", "Priya", "Lars", "Theo"), state.people.map { it.name })
+
+        viewModel.onAction(TodayAction.OnUndoClicked)
+        viewModel.onAction(TodayAction.OnUndoClicked)
+        runCurrent()
+        assertNull(state.removedName)
+        assertEquals(listOf("Mum", "Aya", "Priya", "Lars", "Theo"), state.people.map { it.name })
+        assertEquals(mum, locations.people.value.last())
+        assertEquals("You, Aya and Mum", state.whoCounts)
+    }
+
+    @Test
+    fun `Given someone without a name removed When shown Then they go by their city`() = todayTest {
+        removedPerson.keep(mum.copy(name = ""))
+        runCurrent()
+        assertEquals("Melbourne", state.removedName)
+    }
+
+    @Test
+    fun `Given someone removed When only time passes Then it can still be undone`() = todayTest {
+        removeMum()
+        advanceTimeBy(30.minutes)
+        assertEquals("Mum", state.removedName)
+    }
+
+    @Test
+    fun `Given someone removed When time is moved Then it is too late to undo`() = todayTest {
+        removeMum()
+        move("2026-12-29T13:06")
+        assertNull(state.removedName)
+        viewModel.onAction(TodayAction.OnUndoClicked)
+        runCurrent()
+        assertFalse(mum in locations.people.value)
+    }
+
+    @Test
+    fun `Given someone removed When another screen opens Then it is too late to undo`() = todayTest {
+        removeMum()
+        viewModel.onAction(TodayAction.OnOtherScreenOpened)
+        runCurrent()
+        assertNull(state.removedName)
+    }
+
+    @Test
+    fun `Given someone removed When away for 5 minutes Then it is too late to undo`() = todayTest {
+        removeMum()
+        presence.onHidden()
+        advanceTimeBy(5.minutes)
+        presence.onShown()
+        runCurrent()
+        assertNull(state.removedName)
+    }
+
+    @Test
+    fun `Given the only person removed When shown Then it can still be undone`() {
+        locations = FakeLocations(mum)
+        todayTest {
+            removeMum()
+            assertTrue(state.people.isEmpty())
+            assertEquals("Mum", state.removedName)
+        }
     }
 }

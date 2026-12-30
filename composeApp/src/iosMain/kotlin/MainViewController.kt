@@ -1,3 +1,4 @@
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.UIKit.UIColor
@@ -21,7 +22,10 @@ private class TwilightViewController : UIViewController(nibName = null, bundle =
     override fun viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor.colorNamed("SplashBackground")
-        val app = ComposeUIViewController {
+        val app = ComposeUIViewController(
+            // The screens make room for the keyboard themselves.
+            configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+        ) {
             App(onDarkBarIconsChange = {
                 hasDarkBarIcons = it
                 setNeedsStatusBarAppearanceUpdate()

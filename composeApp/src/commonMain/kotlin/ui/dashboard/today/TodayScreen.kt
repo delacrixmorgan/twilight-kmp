@@ -45,20 +45,24 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import data.daylight.SharedLine
 import kotlinx.coroutines.launch
+import ui.component.Edge
 import ui.component.TimeRuler
 import ui.component.TimeRulerState
 import ui.component.TimeRulerWidth
-import ui.theme.AppTheme
+import ui.component.TypedTime
 import kotlin.time.Instant
 
-/** @param onDarkTextChange whether text is dark, which the system bars have to match */
+/**
+ * @param onOpenPerson with an id to edit them, or null to add someone
+ * @param onDarkTextChange whether text is dark, which the system bars have to match
+ */
 @Composable
 fun TodayScreen(
     state: TodayUiState,
     isDark: Boolean,
     onAction: (TodayAction) -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenForm: () -> Unit,
+    onOpenPerson: (id: String?) -> Unit,
     onDarkTextChange: (Boolean) -> Unit,
 ) {
     if (!state.isLoaded) return
@@ -82,16 +86,8 @@ fun TodayScreen(
     val currentOnDarkTextChange by rememberUpdatedState(onDarkTextChange)
     LaunchedEffect(hasDarkText) { currentOnDarkTextChange(hasDarkText) }
 
-    val currentOnOpenForm by rememberUpdatedState(onOpenForm)
-    LaunchedEffect(state.isFormReady) {
-        if (state.isFormReady) {
-            currentOnAction(TodayAction.OnFormOpened)
-            currentOnOpenForm()
-        }
-    }
-
     val scope = rememberCoroutineScope()
-    val typedTime = remember(ruler) { TypedTime(ruler::jumpTo) }
+    val typedTime = remember(ruler) { TypedTime() }
     val today = Today(
         state = state,
         colors = colors,
@@ -99,8 +95,15 @@ fun TodayScreen(
         typedTime = typedTime,
         glideTo = { scope.launch { ruler.glideTo(it) } },
         backToNow = { scope.launch { if (ruler.glideTo(ruler.now)) currentOnAction(TodayAction.OnBackToNow) } },
-        onAction = onAction,
-        onOpenSettings = onOpenSettings,
+        undo = { onAction(TodayAction.OnUndoClicked) },
+        openSettings = {
+            onAction(TodayAction.OnOtherScreenOpened)
+            onOpenSettings()
+        },
+        openPerson = {
+            onAction(TodayAction.OnOtherScreenOpened)
+            onOpenPerson(it)
+        },
     )
 
     var bounds by remember { mutableStateOf<Rect?>(null) }
@@ -127,17 +130,6 @@ fun TodayScreen(
             }
         }
     }
-
-    state.selectedPerson?.let { person ->
-        AppTheme(colors.palette) {
-            EditLocationDialog(
-                label = state.people.firstOrNull { it.id == person.id }?.name.orEmpty(),
-                onDelete = { onAction(TodayAction.OnDeleteClicked(person)) },
-                onEdit = { onAction(TodayAction.OnEditClicked(person)) },
-                onDismiss = { onAction(TodayAction.OnDialogDismissed) },
-            )
-        }
-    }
 }
 
 /** The parts of Today, for each layout to put in its own places. */
@@ -148,8 +140,9 @@ private class Today(
     val typedTime: TypedTime,
     val glideTo: (Instant) -> Unit,
     val backToNow: () -> Unit,
-    val onAction: (TodayAction) -> Unit,
-    val onOpenSettings: () -> Unit,
+    val undo: () -> Unit,
+    val openSettings: () -> Unit,
+    val openPerson: (id: String?) -> Unit,
 )
 
 /** A portrait phone. Anything wider has the list in columns. */
@@ -228,8 +221,9 @@ private fun Today.BottomPane(content: @Composable ColumnScope.(BottomLayout, wid
                     }
                 },
                 onBackToNow = backToNow,
-                onOpenSettings = onOpenSettings,
-                onAdd = { onAction(TodayAction.OnAddClicked) },
+                onUndo = undo,
+                onOpenSettings = openSettings,
+                onAdd = { openPerson(null) },
             )
         }
         TodayUnderRuler(state, colors, bottom, backToNow)
@@ -249,9 +243,9 @@ private fun Today.Header(width: Dp, lineEndsBefore: Dp = 0.dp) = TodayHeader(
 private fun Today.PeopleOrFirstOpen(bottom: BottomLayout, modifier: Modifier = Modifier) =
     Box(modifier.fillMaxSize().padding(bottom = 8.dp)) {
         if (state.people.isEmpty()) {
-            FirstOpen(colors, onAdd = { onAction(TodayAction.OnAddClicked) })
+            FirstOpen(colors, onAdd = { openPerson(null) })
         } else {
-            TodayPeople(state.people, colors, onClick = { onAction(TodayAction.OnPersonClicked(it)) })
+            TodayPeople(state.people, colors, onClick = openPerson)
             if (state.showsHint && !bottom.isHintBeside) {
                 WideHint(colors, Modifier.align(Alignment.BottomStart).padding(start = Edge, bottom = 18.dp))
             }

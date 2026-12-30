@@ -21,7 +21,7 @@ class ChileZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Chile", "CL", "🇨🇱"),
                 keywords = listOf("Easter Island", "Hanga Roa", "Rapa Nui"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

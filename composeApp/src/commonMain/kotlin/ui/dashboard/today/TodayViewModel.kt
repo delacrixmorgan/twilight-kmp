@@ -25,8 +25,8 @@ import data.daylight.toText
 import data.daylight.whoCountsText
 import data.kairos.KairosRepository
 import data.location.LocationRepository
+import data.location.RemovedPerson
 import data.location.model.Location
-import data.locationform.LocationFormRepository
 import data.preferences.DeviceClock
 import data.preferences.PreferencesRepository
 import data.preferences.model.LocationFormatPreference
@@ -49,7 +49,7 @@ class TodayViewModel(
     private val preferences: PreferencesRepository,
     private val repository: LocationRepository,
     private val kairosRepository: KairosRepository,
-    private val locationFormRepository: LocationFormRepository,
+    private val removedPerson: RemovedPerson,
     private val deviceClock: DeviceClock,
     private val presence: AppPresence,
     private val clock: Clock = Clock.System,
@@ -57,7 +57,6 @@ class TodayViewModel(
 ) : ViewModel() {
 
     private val place = MutableStateFlow(Place())
-    private val dialog = MutableStateFlow(Dialog())
 
     private val display = combine(
         preferences.getDateFormat(),
@@ -88,12 +87,15 @@ class TodayViewModel(
         )
     }
 
-    val uiState: StateFlow<TodayUiState> = combine(everyone, display, place, dialog, ::toUiState)
+    val uiState: StateFlow<TodayUiState> = combine(everyone, display, place, removedPerson.person, ::toUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     init {
         viewModelScope.launch {
-            presence.longAbsences.drop(1).collect { place.value = Place() }
+            presence.longAbsences.drop(1).collect {
+                place.value = Place()
+                removedPerson.forget()
+            }
         }
     }
 
@@ -101,30 +103,16 @@ class TodayViewModel(
         when (action) {
             is TodayAction.OnTimeMoved -> {
                 place.update { Place(action.moment, orderedAt = it.orderedAt ?: it.moment ?: currentMinute()) }
+                removedPerson.forget()
                 useHint()
             }
             is TodayAction.OnTimeSettled ->
                 place.value = Place(action.moment.takeIf { it != currentMinute() })
             TodayAction.OnBackToNow -> place.value = Place()
-            TodayAction.OnAddClicked -> viewModelScope.launch {
-                locationFormRepository.clear()
-                dialog.value = Dialog(isFormReady = true)
+            TodayAction.OnUndoClicked -> removedPerson.take()?.let { person ->
+                viewModelScope.launch { repository.addLocation(person) }
             }
-            is TodayAction.OnPersonClicked -> dialog.update { it.copy(personId = action.id) }
-            TodayAction.OnDialogDismissed -> dialog.update { it.copy(personId = null) }
-            is TodayAction.OnEditClicked -> viewModelScope.launch {
-                val person = action.person
-                locationFormRepository.saveID(person.id)
-                locationFormRepository.saveName(person.name)
-                locationFormRepository.saveRegionName(person.regionName)
-                locationFormRepository.saveZoneId(person.zoneId)
-                dialog.value = Dialog(isFormReady = true)
-            }
-            is TodayAction.OnDeleteClicked -> viewModelScope.launch {
-                dialog.update { it.copy(personId = null) }
-                repository.deleteLocation(action.person.id)
-            }
-            TodayAction.OnFormOpened -> dialog.update { it.copy(isFormReady = false) }
+            TodayAction.OnOtherScreenOpened -> removedPerson.forget()
         }
     }
 
@@ -137,7 +125,7 @@ class TodayViewModel(
         viewModelScope.launch { if (!preferences.isHintUsed().first()) preferences.saveHintUsed() }
     }
 
-    private fun toUiState(everyone: Everyone, display: Display, place: Place, dialog: Dialog): TodayUiState {
+    private fun toUiState(everyone: Everyone, display: Display, place: Place, removed: Location?): TodayUiState {
         val (now, you, people, choice) = everyone
         val zone = you.zone
         val shown = place.moment ?: now
@@ -160,8 +148,7 @@ class TodayViewModel(
             shared = everyone.shared,
             sharedLine = sharedLine(everyone.shared, everyone.countedCount, shown, now, zone, display.is24Hour),
             isHintUsed = display.isHintUsed,
-            selectedPerson = people.firstOrNull { it.id == dialog.personId },
-            isFormReady = dialog.isFormReady,
+            removedName = removed?.nameOrCity,
         )
     }
 
@@ -192,8 +179,6 @@ class TodayViewModel(
      * @param orderedAt while time is moving, the moment that people are still in order for
      */
     private data class Place(val moment: Instant? = null, val orderedAt: Instant? = null)
-
-    private data class Dialog(val personId: String? = null, val isFormReady: Boolean = false)
 
     private data class Display(val is24Hour: Boolean, val locationFormat: LocationFormatPreference, val isHintUsed: Boolean) {
         val showsOffset = locationFormat == LocationFormatPreference.PlaceWithGMT ||
@@ -232,13 +217,13 @@ data class TodayUiState(
     val sharedLine: SharedLine? = null,
     val isHintUsed: Boolean = true,
 
-    val selectedPerson: Location? = null,
-    val isFormReady: Boolean = false,
+    /** Who was just removed, while that can still be undone. */
+    val removedName: String? = null,
 ) {
     val isAwayFromNow get() = shown != now
 
     /** Its last line says "you're both awake", which is only true of two. */
-    val showsHint get() = !isHintUsed && people.size == 1 && !isAwayFromNow
+    val showsHint get() = !isHintUsed && people.size == 1 && !isAwayFromNow && removedName == null
 }
 
 data class PersonRow(
@@ -260,14 +245,9 @@ sealed interface TodayAction {
     data class OnTimeSettled(val moment: Instant) : TodayAction
     data object OnBackToNow : TodayAction
 
-    data object OnAddClicked : TodayAction
-    data class OnPersonClicked(val id: String) : TodayAction
-    data object OnDialogDismissed : TodayAction
-    data class OnEditClicked(val person: Location) : TodayAction
-    data class OnDeleteClicked(val person: Location) : TodayAction
-
-    /** The form is showing, so coming back here shouldn't open it again. */
-    data object OnFormOpened : TodayAction
+    /** Puts back who was just removed. */
+    data object OnUndoClicked : TodayAction
+    data object OnOtherScreenOpened : TodayAction
 }
 
 internal fun LocationFormatPreference.label(person: Location): String = when (this) {

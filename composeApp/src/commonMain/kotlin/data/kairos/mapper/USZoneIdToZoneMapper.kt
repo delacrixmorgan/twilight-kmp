@@ -14,12 +14,12 @@ class USZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Alaska" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "🇺🇸"),
-                keywords = listOf("Alaska", "Anchorage", "Fairbanks", "Juneau"),
+                keywords = listOf("Alaska", "Anchorage", "Fairbanks", "Juneau", "Unalaska"),
             )
             "$region/Aleutian" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "🇺🇸"),
-                keywords = listOf("Aleutian Islands", "Adak", "Unalaska"),
+                keywords = listOf("Aleutian Islands", "Adak"),
             )
             "$region/Arizona" -> Zone(
                 zoneIdString, region,
@@ -36,11 +36,15 @@ class USZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("United States", "US", "🇺🇸"),
                 keywords = listOf("Eastern Time", "New York", "Washington", "Atlanta", "Boston", "Miami"),
             )
-            "$region/East-Indiana",
+            "$region/East-Indiana" -> Zone(
+                zoneIdString, region,
+                country = listOf("United States", "US", "🇺🇸"),
+                keywords = listOf("Indiana", "Indianapolis"),
+            )
             "$region/Indiana-Starke" -> Zone(
                 zoneIdString, region,
                 country = listOf("United States", "US", "🇺🇸"),
-                keywords = listOf("Indiana", "Indianapolis", "Knox", "Starke County"),
+                keywords = listOf("Knox", "Starke County"),
             )
             "$region/Hawaii" -> Zone(
                 zoneIdString, region,
@@ -67,7 +71,7 @@ class USZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("United States", "US", "🇺🇸"),
                 keywords = listOf("American Samoa", "Pago Pago"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

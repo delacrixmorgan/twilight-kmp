@@ -13,88 +13,35 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import data.daylight.HalfOfDay
-import data.daylight.TimeText
 import data.daylight.otherHalf
 import data.daylight.typedMoment
-import ui.ClearFocusOnKeyboardHidden
+import ui.component.Edge
+import ui.component.TouchTarget
+import ui.component.TypedTime
+import ui.component.TypedTimeField
 import ui.theme.twilightTextStyle
 import kotlin.time.Instant
 
 /** The big digits have some space of their own on the left, so they start a little before the rest. */
 private val TimeEdge = 25.dp
 private val HalfGap = 8.dp
-
-/**
- * Your own time while you type another one. It goes there when you press Done or leave the field,
- * and nowhere if it isn't a time.
- */
-@Stable
-internal class TypedTime(private val goTo: (Instant) -> Unit) {
-    var field by mutableStateOf<TextFieldState?>(null)
-        private set
-    var half by mutableStateOf<HalfOfDay?>(null)
-        private set
-    private var before = TimeText("", null)
-
-    val isTyping get() = field != null
-
-    fun start(time: TimeText) {
-        before = time
-        half = time.half
-        field = TextFieldState(time.digits, initialSelection = TextRange(0, time.digits.length))
-    }
-
-    fun switchHalf() {
-        half = if (half == HalfOfDay.Am) HalfOfDay.Pm else HalfOfDay.Am
-    }
-
-    fun finish(state: TodayUiState) {
-        val typed = TimeText(field?.text?.toString() ?: return, half)
-        discard()
-        // Leaving it as it was isn't a wish to stay at that minute.
-        if (typed != before) typedMoment(typed.digits, typed.half, state.shown, state.zone)?.let(goTo)
-    }
-
-    fun discard() {
-        field = null
-    }
-}
 
 /** @param lineEndsBefore how far from the right the line under it stops, to stay clear of the ruler */
 @Composable
@@ -108,7 +55,8 @@ internal fun TodayHeader(
     lineEndsBefore: Dp = 0.dp,
 ) {
     val labelStyle = twilightTextStyle(17, FontWeight.Medium)
-    val timeStyle = twilightTextStyle(72, letterSpacing = -0.045, lineHeight = 1.0)
+    // On iPhone and the web, exactly 1 counts as none and gives the font's own, a third taller.
+    val timeStyle = twilightTextStyle(72, letterSpacing = -0.045, lineHeight = 1.01)
     val halfStyle = twilightTextStyle(16, FontWeight.Medium)
     val isDistanceBeside = isDistanceBeside(state.is24Hour, width, timeStyle, halfStyle, labelStyle)
 
@@ -129,7 +77,7 @@ internal fun TodayHeader(
         )
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth().padding(start = TimeEdge, end = Edge)) {
-            YourTime(state, colors, typedTime, timeStyle)
+            YourTime(state, colors, typedTime, timeStyle, goTo)
             Half(state, colors, typedTime, halfStyle, goTo)
             if (isDistanceBeside) {
                 Spacer(Modifier.weight(1f))
@@ -153,7 +101,13 @@ internal fun TodayHeader(
 }
 
 @Composable
-private fun RowScope.YourTime(state: TodayUiState, colors: TodayColors, typedTime: TypedTime, style: TextStyle) {
+private fun RowScope.YourTime(
+    state: TodayUiState,
+    colors: TodayColors,
+    typedTime: TypedTime,
+    style: TextStyle,
+    goTo: (Instant) -> Unit,
+) {
     val field = typedTime.field
     if (field == null) {
         BasicText(
@@ -172,13 +126,15 @@ private fun RowScope.YourTime(state: TodayUiState, colors: TodayColors, typedTim
         return
     }
 
-    val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
-    var wasFocused by remember { mutableStateOf(false) }
-    ClearFocusOnKeyboardHidden()
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-    BasicTextField(
-        state = field,
+    TypedTimeField(
+        field = field,
+        description = "Your time",
+        style = style,
+        color = colors.palette.accent,
+        // Leaving it as it was isn't a wish to stay at that minute.
+        onLeave = {
+            typedTime.finish()?.let { typedMoment(it.digits, it.half, state.shown, state.zone) }?.let(goTo)
+        },
         modifier = Modifier
             .alignBy(LastBaseline)
             .defaultMinSize(minWidth = 110.dp)
@@ -186,19 +142,7 @@ private fun RowScope.YourTime(state: TodayUiState, colors: TodayColors, typedTim
             .drawBehind {
                 val thickness = 2.dp.toPx()
                 drawRect(colors.palette.accent, Offset(0f, size.height), Size(size.width, thickness))
-            }
-            .focusRequester(focusRequester)
-            .onFocusChanged {
-                if (wasFocused && !it.isFocused) typedTime.finish(state)
-                wasFocused = it.isFocused
-            }
-            .semantics { contentDescription = "Your time" },
-        textStyle = style.copy(color = colors.palette.accent),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-        // Leaving the field is what finishes it.
-        onKeyboardAction = { focusManager.clearFocus() },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        cursorBrush = SolidColor(colors.palette.accent),
+            },
     )
 }
 

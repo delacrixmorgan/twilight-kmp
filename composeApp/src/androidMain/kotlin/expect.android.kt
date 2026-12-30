@@ -1,5 +1,6 @@
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
@@ -18,7 +19,6 @@ actual val rateUsStoreLink: String by lazy { "https://play.google.com/store/apps
 
 actual fun platformModule() = module {
     single(named(LocalDataStore.Preferences.name)) { dataStore(get(), LocalDataStore.Preferences.path()) }
-    single(named(LocalDataStore.CreateNewLocation.name)) { dataStore(get(), LocalDataStore.CreateNewLocation.path()) }
     single {
         val driver = AndroidSqliteDriver(TwilightDatabase.Schema, get(), "twilight.db")
         TwilightDatabaseWrapper(TwilightDatabase(driver))
@@ -40,3 +40,5 @@ actual fun getVersionCode(): String {
 actual fun getVersionName(): String {
     return BuildConfig.VERSION_NAME
 }
+
+actual val shortLineTrim = LineHeightStyle.Trim.Both

@@ -5,7 +5,6 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -31,8 +30,4 @@ fun LocalDate.Companion.now(): LocalDate {
 
 fun LocalTime.Companion.now(): LocalTime {
     return LocalDateTime.now().time
-}
-
-fun TimeZone.localTime(): String {
-    return LocalDateTime.now(this).format(DateFormat.twelveHour)
 }

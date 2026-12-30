@@ -34,7 +34,7 @@ class CanadaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Newfoundland" -> Zone(
                 zoneIdString, region,
                 country = listOf("Canada", "CA", "🇨🇦"),
-                keywords = listOf("Newfoundland", "St. John's", "Labrador"),
+                keywords = listOf("Newfoundland", "St. John's"),
             )
             "$region/Pacific" -> Zone(
                 zoneIdString, region,
@@ -51,7 +51,7 @@ class CanadaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Canada", "CA", "🇨🇦"),
                 keywords = listOf("Yukon", "Whitehorse", "Dawson City"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

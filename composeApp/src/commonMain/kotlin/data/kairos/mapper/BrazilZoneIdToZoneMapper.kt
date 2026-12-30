@@ -31,7 +31,7 @@ class BrazilZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Brazil", "BR", "🇧🇷"),
                 keywords = listOf("Manaus", "Amazonas", "Cuiabá", "Mato Grosso", "Porto Velho", "Boa Vista"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

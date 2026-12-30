@@ -14,12 +14,7 @@ sealed interface Routes : NavKey {
     @Serializable
     data object AppInfo : Routes
 
+    /** @param id who to edit, or null to add someone */
     @Serializable
-    data object FormSelectZone : Routes
-
-    @Serializable
-    data object FormSetupName : Routes
-
-    @Serializable
-    data object FormSummary : Routes
+    data class Person(val id: String? = null) : Routes
 }

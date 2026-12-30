@@ -15,22 +15,19 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
@@ -39,6 +36,12 @@ import data.daylight.SharedLine
 import twilight.composeapp.generated.resources.Res
 import twilight.composeapp.generated.resources.ic_add
 import twilight.composeapp.generated.resources.ic_settings
+import ui.component.Edge
+import ui.component.FilledButton
+import ui.component.IconAction
+import ui.component.TouchTarget
+import ui.component.UnderlinedText
+import ui.component.iconTouchSize
 import ui.theme.twilightTextStyle
 
 private const val BACK_TO_NOW = "Back to now"
@@ -130,30 +133,46 @@ internal fun TodayBottom(
     layout: BottomLayout,
     onSharedClick: (SharedLine.Tap) -> Unit,
     onBackToNow: () -> Unit,
+    onUndo: () -> Unit,
     onOpenSettings: () -> Unit,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val style = whoStyle
+    val hasButtonBeside = state.isAwayFromNow && !layout.isStacked
 
     @Composable
     fun Who() = Box(
         Modifier.heightIn(min = TouchTarget).padding(start = Edge, end = Edge, bottom = if (layout.isStacked) 0.dp else 5.dp),
         contentAlignment = if (layout.isStacked) Alignment.CenterStart else Alignment.BottomStart,
     ) {
-        state.whoCounts?.let { BasicText(it, style = style, color = { colors.palette.text }) }
+        if (state.removedName != null) {
+            Removed(state.removedName, colors, style, endsBefore = if (hasButtonBeside) TextGap + backToNowWidth() else 0.dp)
+        } else {
+            state.whoCounts?.let { BasicText(it, style = style, color = { colors.palette.text }) }
+        }
+    }
+
+    @Composable
+    fun Shared(modifier: Modifier) {
+        val tap = state.sharedLine?.tap
+        if (state.removedName != null) {
+            BottomLine("Undo", colors, style, modifier, onUndo)
+        } else {
+            BottomLine(state.sharedLine?.text, colors, style, modifier, onClick = tap?.let { { onSharedClick(it) } })
+        }
     }
 
     @Composable
     fun Icons() = Row(Modifier.padding(end = IconsEdge), Arrangement.spacedBy(iconGap)) {
-        IconAction(Res.drawable.ic_settings, "Settings", colors, onOpenSettings)
-        IconAction(Res.drawable.ic_add, "Add someone", colors, onAdd)
+        IconAction(Res.drawable.ic_settings, "Settings", { colors.palette }, onOpenSettings)
+        IconAction(Res.drawable.ic_add, "Add someone", { colors.palette }, onAdd)
     }
 
     Column(modifier.fillMaxWidth().padding(bottom = bottomEdge)) {
         Who()
         if (layout.isStacked) {
-            Shared(state.sharedLine, colors, style, onSharedClick, Modifier.padding(end = Edge))
+            Shared(Modifier.padding(end = Edge))
             Row(Modifier.fillMaxWidth().padding(top = IconGap), verticalAlignment = Alignment.CenterVertically) {
                 if (state.isAwayFromNow) BackToNow(colors, isStacked = true, onBackToNow, Modifier.padding(start = Edge))
                 Spacer(Modifier.weight(1f))
@@ -161,7 +180,7 @@ internal fun TodayBottom(
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Shared(state.sharedLine, colors, style, onSharedClick, Modifier.weight(1f).padding(end = TextGap))
+                Shared(Modifier.weight(1f).padding(end = TextGap))
                 Icons()
             }
         }
@@ -200,48 +219,54 @@ private fun BackToNow(colors: TodayColors, isStacked: Boolean, onClick: () -> Un
     style = buttonStyle,
     height = TouchTarget,
     padding = buttonPadding(isStacked),
-    colors = colors,
+    colors = { colors.palette },
     onClick = onClick,
     modifier = modifier,
 )
 
 @Composable
-private fun Shared(
-    line: SharedLine?,
+private fun backToNowWidth(): Dp {
+    val textMeasurer = rememberTextMeasurer()
+    val label = textMeasurer.measure(BACK_TO_NOW, buttonStyle, softWrap = false).size.width
+    return with(LocalDensity.current) { label.toDp() } + buttonPadding(isStacked = false) * 2
+}
+
+/** "Mum removed", where only a long name gets shorter. */
+@Composable
+private fun Removed(name: String, colors: TodayColors, style: TextStyle, endsBefore: Dp) =
+    Row(Modifier.padding(end = endsBefore).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+        BasicText(
+            text = name,
+            modifier = Modifier.weight(1f, fill = false),
+            style = style,
+            color = { colors.palette.text },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        BasicText(" removed", style = style, color = { colors.palette.text }, softWrap = false)
+    }
+
+/** @param onClick what tapping it does, which underlines it */
+@Composable
+private fun BottomLine(
+    text: String?,
     colors: TodayColors,
     style: TextStyle,
-    onClick: (SharedLine.Tap) -> Unit,
     modifier: Modifier,
-) {
-    val tap = line?.tap
-    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    Box(modifier.heightIn(min = TouchTarget), contentAlignment = Alignment.CenterStart) {
-        if (line == null) return@Box
-        Box(
-            Modifier
-                .then(if (tap == null) Modifier else Modifier.clickable(role = Role.Button) { onClick(tap) })
-                .heightIn(min = TouchTarget)
-                .padding(start = Edge),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicText(
-                text = line.text,
-                modifier = Modifier.drawBehind {
-                    val lines = textLayout.takeIf { tap != null } ?: return@drawBehind
-                    // Lower than the font's own underline, and thinner.
-                    for (index in 0 until lines.lineCount) {
-                        val left = lines.getLineLeft(index)
-                        drawRect(
-                            color = colors.palette.text,
-                            topLeft = Offset(left, lines.getLineBaseline(index) + 4.dp.toPx()),
-                            size = Size(lines.getLineRight(index) - left, 1.dp.toPx()),
-                        )
-                    }
-                },
-                style = style,
-                color = { colors.palette.text },
-                onTextLayout = { textLayout = it },
-            )
+    onClick: (() -> Unit)?,
+) = Box(modifier.heightIn(min = TouchTarget), contentAlignment = Alignment.CenterStart) {
+    if (text == null) return@Box
+    Box(
+        Modifier
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+            .heightIn(min = TouchTarget)
+            .padding(start = Edge),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (onClick == null) {
+            BasicText(text, style = style, color = { colors.palette.text })
+        } else {
+            UnderlinedText(text, style, { colors.palette }, thickness = 1.dp)
         }
     }
 }

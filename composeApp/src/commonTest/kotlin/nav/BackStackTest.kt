@@ -22,15 +22,15 @@ class BackStackTest {
     }
 
     @Test
-    fun `Given the end of the form When it is saved Then only Today is left`() {
-        backStack.show(listOf(Routes.Today, Routes.FormSelectZone, Routes.FormSetupName, Routes.FormSummary))
+    fun `Given screens on top of each other When going back to Today Then only Today is left`() {
+        backStack.show(listOf(Routes.Today, Routes.Settings, Routes.AppInfo))
         backStack.goBackToToday()
         assertEquals(listOf<Routes>(Routes.Today), backStack.toList())
     }
 
     @Test
     fun `Given another path When showing it Then it replaces what differs`() {
-        backStack.show(listOf(Routes.Today, Routes.FormSelectZone))
+        backStack.show(listOf(Routes.Today, Routes.Person("mum")))
         backStack.show(listOf(Routes.Today, Routes.Settings, Routes.AppInfo))
         assertEquals(listOf(Routes.Today, Routes.Settings, Routes.AppInfo), backStack.toList())
     }

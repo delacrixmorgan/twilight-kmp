@@ -25,24 +25,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import ui.component.Edge
+import ui.component.FilledButton
+import ui.component.fadeOutBelow
 import ui.theme.twilightTextStyle
 
 private const val SLIDE_MILLIS = 400
 private val SlideEasing = CubicBezierEasing(0.25f, 1f, 0.35f, 1f)
 private val ColumnMinWidth = 280.dp
 
-/** The end of a list that goes on fades out over this much, and this far above where it's cut off. */
-private val FadeHeight = 40.dp
+/** A list that goes on is faded out by this far above where it's cut off. */
 private val FadeFromBottom = 18.dp
 
 @Composable
@@ -63,23 +59,7 @@ internal fun TodayPeople(
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(ColumnMinWidth),
-        modifier = modifier
-            .graphicsLayer {
-                compositingStrategy =
-                    if (gridState.canScrollForward) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-            }
-            .drawWithContent {
-                drawContent()
-                if (gridState.canScrollForward) {
-                    val end = size.height - FadeFromBottom.toPx()
-                    val fade = Brush.verticalGradient(
-                        colors = listOf(Color.Black, Color.Transparent),
-                        startY = end - FadeHeight.toPx(),
-                        endY = end,
-                    )
-                    drawRect(fade, blendMode = BlendMode.DstIn)
-                }
-            },
+        modifier = modifier.fadeOutBelow(fromBottom = FadeFromBottom) { gridState.canScrollForward },
         state = gridState,
         contentPadding = PaddingValues(top = 12.dp),
     ) {
@@ -165,7 +145,7 @@ internal fun FirstOpen(colors: TodayColors, onAdd: () -> Unit, modifier: Modifie
             style = twilightTextStyle(17, FontWeight.SemiBold),
             height = 52.dp,
             padding = 24.dp,
-            colors = colors,
+            colors = { colors.palette },
             onClick = onAdd,
         )
     }

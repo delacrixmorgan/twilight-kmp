@@ -2,8 +2,6 @@ package nav
 
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.navigation3.runtime.NavBackStack
-import data.locationform.model.NewLocationData
-import fakes.FakeLocationForm
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -19,7 +17,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class BrowserHistoryTest {
 
-    private val form = FakeLocationForm()
     private val backStack: BackStack = NavBackStack(Routes.Today)
 
     @Test
@@ -32,38 +29,42 @@ class BrowserHistoryTest {
         backStack.goBack()
         assertShows(Routes.Settings, "#settings")
         backStack.goBack()
-        fillInForm()
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Person("mum"))
+        assertShows(Routes.Person("mum"), "#person/mum")
+        backStack.goBack()
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Person())
+        assertShows(Routes.Person(), "#person")
     }
 
     @Test
-    fun `Given a form When using the browser's Back and Forward Then the screen follows`() = openedAt("") {
-        fillInForm()
+    fun `Given a person open When using the browser's Back and Forward Then the screen follows`() = openedAt("") {
+        openPerson()
 
         window.history.back()
-        assertShows(Routes.FormSetupName, "#location/name")
-        window.history.go(-2)
         assertShows(Routes.Today, "")
-        window.history.go(3)
-        assertShows(Routes.FormSummary, "#location/summary")
+        window.history.forward()
+        assertShows(Routes.Person("mum"), "#person/mum")
     }
 
     @Test
-    fun `Given a form When going back in the app Then the browser goes back too`() = openedAt("") {
-        fillInForm()
+    fun `Given a person open When going back in the app Then the browser goes back too`() = openedAt("") {
+        openPerson()
         val length = window.history.length
 
         backStack.goBack()
-        assertShows(Routes.FormSetupName, "#location/name")
+        assertShows(Routes.Today, "")
         assertEquals(length, window.history.length)
 
         window.history.forward()
-        assertShows(Routes.FormSummary, "#location/summary")
+        assertShows(Routes.Person("mum"), "#person/mum")
     }
 
     @Test
-    fun `Given a saved location When pressing Back Then the form does not reopen`() = openedAt("") {
-        fillInForm()
-        save()
+    fun `Given a saved person When pressing Back Then the form does not reopen`() = openedAt("") {
+        openPerson()
+        backStack.goBackToToday()
         assertShows(Routes.Today, "")
 
         window.history.back()
@@ -71,27 +72,29 @@ class BrowserHistoryTest {
     }
 
     @Test
-    fun `Given a saved location When pressing Forward Then an empty form opens at its first step`() = openedAt("") {
-        fillInForm()
-        save()
+    fun `Given a link to a person When opened Then Back leads to Today`() = openedAt("#person/mum") {
+        assertShows(Routes.Person("mum"), "#person/mum")
+        assertEquals(listOf(Routes.Today, Routes.Person("mum")), backStack.toList())
+        window.history.back()
         assertShows(Routes.Today, "")
-
-        window.history.go(3)
-        assertShows(Routes.FormSelectZone, "#location/zone")
     }
 
     @Test
-    fun `Given a link to a later step When the form is empty Then its first step opens`() =
-        openedAt("#location/summary") {
-            assertShows(Routes.FormSelectZone, "#location/zone")
-            window.history.back()
-            assertShows(Routes.Today, "")
-        }
+    fun `Given a link from an older version When opened Then Today shows`() = openedAt("#location/zone") {
+        assertShows(Routes.Today, "")
+    }
+
+    /** The app was updated while someone was halfway through adding. */
+    @Test
+    fun `Given a refresh in the old form When reopened Then Today shows`() =
+        openedAt("#location/name", refreshed = true) { assertShows(Routes.Today, "") }
 
     @Test
-    fun `Given a link to the summary When only the zone is chosen Then the name step opens`() =
-        openedAt("#location/summary", draft = NewLocationData(zoneId = "Asia/Tokyo")) {
-            assertShows(Routes.FormSetupName, "#location/name")
+    fun `Given a refresh while adding When reopened Then it still shows and the history is kept`() =
+        openedAt("#person", refreshed = true) {
+            val length = window.history.length
+            assertShows(Routes.Person(), "#person")
+            assertEquals(length, window.history.length)
         }
 
     @Test
@@ -113,29 +116,10 @@ class BrowserHistoryTest {
         assertShows(Routes.Today, "")
     }
 
-    @Test
-    fun `Given a refresh halfway the form When reopened Then the step and history are kept`() =
-        openedAt("#location/name", draft = NewLocationData(zoneId = "Asia/Tokyo"), refreshed = true) {
-            val length = window.history.length
-            assertShows(Routes.FormSetupName, "#location/name")
-            assertEquals(length, window.history.length)
-        }
-
-    private suspend fun fillInForm() {
+    private suspend fun openPerson() {
         assertShows(Routes.Today, "")
-        backStack.open(Routes.FormSelectZone)
-        assertShows(Routes.FormSelectZone, "#location/zone")
-        form.saveZoneId("Asia/Tokyo")
-        backStack.open(Routes.FormSetupName)
-        assertShows(Routes.FormSetupName, "#location/name")
-        form.saveName("Simba")
-        backStack.open(Routes.FormSummary)
-        assertShows(Routes.FormSummary, "#location/summary")
-    }
-
-    private suspend fun save() {
-        form.clear()
-        backStack.goBackToToday()
+        backStack.open(Routes.Person("mum"))
+        assertShows(Routes.Person("mum"), "#person/mum")
     }
 
     private suspend fun assertShows(route: Routes, fragment: String) {
@@ -152,18 +136,16 @@ class BrowserHistoryTest {
     /** Runs on a real clock, as the browser goes through its history in its own time. */
     private fun openedAt(
         fragment: String,
-        draft: NewLocationData = NewLocationData(),
         refreshed: Boolean = false,
         block: suspend () -> Unit,
     ) = runTest {
         withContext(Dispatchers.Default) {
-            form.location.value = draft
             val page = window.location.pathname + window.location.search
             window.history.pushState(null, "", page + PAGE_BEFORE)
             window.history.pushState(if (refreshed) "twilight".toJsString() else null, "", page + fragment)
             // Compose does this on every frame in the app: without it nobody hears that the back stack changed.
             val changes = Snapshot.registerGlobalWriteObserver { launch { Snapshot.sendApplyNotifications() } }
-            val binding = launch { backStack.bindToBrowserHistory(form) }
+            val binding = launch { backStack.bindToBrowserHistory() }
             try {
                 block()
             } finally {

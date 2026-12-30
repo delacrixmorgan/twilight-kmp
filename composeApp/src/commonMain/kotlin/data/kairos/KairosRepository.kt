@@ -18,13 +18,12 @@ import data.kairos.mapper.USZoneIdToZoneMapper
 import data.kairos.model.Region
 import data.kairos.model.Zone
 import kotlinx.datetime.TimeZone
-import org.koin.core.component.KoinComponent
 
 /**
  * Kairos, ancient Greek word meaning 'the right or critical moment'
  * https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
  */
-class KairosRepository : KoinComponent {
+class KairosRepository {
     val zones: List<Zone>
     private val africaZoneIdToZoneMapper by lazy { AfricaZoneIdToZoneMapper() }
     private val americaZoneIdToZoneMapper by lazy { AmericaZoneIdToZoneMapper() }

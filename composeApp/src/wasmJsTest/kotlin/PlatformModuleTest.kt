@@ -1,4 +1,3 @@
-import data.locationform.LocationFormRepository
 import data.preferences.PreferencesRepository
 import data.preferences.model.ThemePreference
 import data.utils.LocalDataStore
@@ -21,7 +20,6 @@ import kotlin.test.assertNull
 class PlatformModuleTest : KoinTest {
 
     private val preferences: PreferencesRepository by inject()
-    private val form: LocationFormRepository by inject()
 
     @BeforeTest
     fun setup() {
@@ -42,15 +40,6 @@ class PlatformModuleTest : KoinTest {
         assertEquals(ThemePreference.Dark, preferences.getTheme().first())
         assertNotNull(localStorage.getItem(LocalDataStore.Preferences.path()))
         assertNull(sessionStorage.getItem(LocalDataStore.Preferences.path()))
-    }
-
-    @Test
-    fun `Given an unfinished form When stored Then it stays in its tab`() = runTest {
-        form.saveZoneId("Asia/Tokyo")
-
-        assertEquals("Asia/Tokyo", form.getZoneId().first())
-        assertNotNull(sessionStorage.getItem(LocalDataStore.CreateNewLocation.path()))
-        assertNull(localStorage.getItem(LocalDataStore.CreateNewLocation.path()))
     }
 
     private fun clearStorage() {

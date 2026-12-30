@@ -22,12 +22,20 @@ class AsiaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Cambodia", "KH", "\uD83C\uDDF0\uD83C\uDDED"),
                 keywords = listOf("Phnom Penh", "Battambang", "Siem Reap", "Sihanoukville", "Kampong Cham", "Krong Preah Sihanouk", "Krong Ta Khmau", "Kampong Speu"),
             )
-            "$region/Jakarta",
-            "$region/Makassar",
+            "$region/Jakarta" -> Zone(
+                zoneIdString, region,
+                country = listOf("Indonesia", "ID", "\uD83C\uDDEE\uD83C\uDDE9"),
+                keywords = listOf("Jakarta", "East Java", "West Java", "Central Java", "Banten", "Surabaya", "Bandung", "Semarang", "Yogyakarta", "North Sumatra", "South Sumatra", "Medan", "Palembang", "West Kalimantan", "Central Kalimantan"),
+            )
+            "$region/Makassar" -> Zone(
+                zoneIdString, region,
+                country = listOf("Indonesia", "ID", "\uD83C\uDDEE\uD83C\uDDE9"),
+                keywords = listOf("Makassar", "Bali", "Denpasar", "Lombok", "Mataram", "Kupang", "East Kalimantan", "South Kalimantan", "Balikpapan", "Samarinda", "Banjarmasin", "North Sulawesi", "South Sulawesi", "Manado"),
+            )
             "$region/Jayapura" -> Zone(
                 zoneIdString, region,
                 country = listOf("Indonesia", "ID", "\uD83C\uDDEE\uD83C\uDDE9"),
-                keywords = listOf("Jakarta", "East Java", "West Java", "Central Java", "Banten", "West Kalimantan", "Central Kalimantan", "East Kalimantan", "South Kalimantan", "North Sumatra", "South Sumatra"),
+                keywords = listOf("Jayapura", "Papua", "Maluku", "Ambon", "Sorong", "Manokwari", "Merauke"),
             )
             "$region/Vientiane" -> Zone(
                 zoneIdString, region,
@@ -69,14 +77,18 @@ class AsiaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Saigon" -> Zone(
                 zoneIdString, region,
                 country = listOf("Vietnam", "VN", "\uD83C\uDDFB\uD83C\uDDF3"),
-                keywords = listOf("Ho Chi Minh City", "Hanoi", "Hai Phong", "Can Tho", "Da Nang", "Bien Hoa", "Vung Tau", "Nha Trang", "Hue", "Buon Ma Thuot", "Pleiku", "My Tho"),
+                keywords = listOf("Ho Chi Minh City", "Hanoi", "Hai Phong", "Can Tho", "Da Nang", "Bien Hoa", "Vung Tau", "Nha Trang", "Hue", "Buon Ma Thuot", "Pleiku", "My Tho", "Saigon"),
             )
             // East Asia
-            "$region/Shanghai",
+            "$region/Shanghai" -> Zone(
+                zoneIdString, region,
+                country = listOf("China", "CN", "\uD83C\uDDE8\uD83C\uDDF3"),
+                keywords = listOf("Shanghai", "Beijing", "Guangdong", "Zhejiang", "Shenzhen", "Guangzhou", "Wuhan", "Chengdu", "Chongqing", "Hangzhou", "Nanjing", "Tianjin", "Xi'an", "Harbin"),
+            )
             "$region/Urumqi" -> Zone(
                 zoneIdString, region,
                 country = listOf("China", "CN", "\uD83C\uDDE8\uD83C\uDDF3"),
-                keywords = listOf("Shanghai", "Beijing", "Guangdong", "Zhejiang", "Shenzhen", "Xinjiang", "Wuhan"),
+                keywords = listOf("Xinjiang", "Kashgar"),
             )
             "$region/Tokyo" -> Zone(
                 zoneIdString, region,
@@ -132,7 +144,7 @@ class AsiaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Kolkata" -> Zone(
                 zoneIdString, region,
                 country = listOf("India", "IN", "\uD83C\uDDEE\uD83C\uDDF3"),
-                keywords = listOf("Mumbai", "New Delhi", "Bengaluru", "Kolkata", "Chennai", "Hyderabad", "Pune", "Ahmedabad", "Surat", "Jaipur"),
+                keywords = listOf("Mumbai", "New Delhi", "Bengaluru", "Kolkata", "Chennai", "Hyderabad", "Pune", "Ahmedabad", "Surat", "Jaipur", "Bangalore"),
             )
             "$region/Kathmandu" -> Zone(
                 zoneIdString, region,
@@ -153,7 +165,7 @@ class AsiaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             "$region/Almaty" -> Zone(
                 zoneIdString, region,
                 country = listOf("Kazakhstan", "KZ", "\uD83C\uDDF0\uD83C\uDDFF"),
-                keywords = listOf("Almaty", "Astana", "Shymkent", "Karaganda", "Aktobe", "Taraz", "Pavlodar", "Oskemen"),
+                keywords = listOf("Almaty", "Astana", "Shymkent", "Karaganda", "Taraz", "Pavlodar", "Oskemen"),
             )
             "$region/Tashkent",
             "$region/Samarkand" -> Zone(
@@ -264,7 +276,7 @@ class AsiaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Syria", "SY", "\uD83C\uDDF8\uD83C\uDDFE"),
                 keywords = listOf("Damascus", "Aleppo", "Homs", "Hama", "Latakia", "Deir ez-Zor", "Raqqa"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

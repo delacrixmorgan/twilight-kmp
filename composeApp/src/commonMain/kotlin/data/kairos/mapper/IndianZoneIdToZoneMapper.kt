@@ -23,11 +23,13 @@ class IndianZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             )
             "$region/Christmas" -> Zone(
                 zoneIdString, region,
+                name = "Christmas Island",
                 country = listOf("Christmas Island", "CX", "🇨🇽"),
                 keywords = listOf("Flying Fish Cove", "Christmas Island"),
             )
             "$region/Cocos" -> Zone(
                 zoneIdString, region,
+                name = "Cocos Islands",
                 country = listOf("Cocos (Keeling) Islands", "CC", "🇨🇨"),
                 keywords = listOf("West Island", "Bantam", "Cocos Islands", "Keeling Islands"),
             )
@@ -66,7 +68,7 @@ class IndianZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Réunion", "RE", "🇷🇪"),
                 keywords = listOf("Saint-Denis", "Saint-Paul", "Saint-Pierre", "Le Tampon", "Saint-André", "Réunion"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

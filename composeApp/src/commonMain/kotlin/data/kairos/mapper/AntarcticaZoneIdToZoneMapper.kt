@@ -11,47 +11,68 @@ class AntarcticaZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
 
     override fun invoke(input: List<String>): List<Zone> = input.map { zoneIdString ->
         when (zoneIdString) {
-            "$region/McMurdo",
-            "$region/South_Pole",
+            "$region/McMurdo" -> Zone(
+                zoneIdString, region,
+                country = listOf("Antarctica", "AQ", "🇦🇶"),
+                keywords = listOf("McMurdo Station"),
+            )
+            "$region/South_Pole" -> Zone(
+                zoneIdString, region,
+                country = listOf("Antarctica", "AQ", "🇦🇶"),
+                keywords = listOf("South Pole", "Amundsen-Scott"),
+            )
             "$region/Palmer" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("McMurdo Station", "South Pole", "Amundsen-Scott", "Palmer Station", "United States", "Research Station"),
+                keywords = listOf("Palmer Station"),
             )
-            "$region/Casey",
-            "$region/Davis",
-            "$region/Mawson",
+            "$region/Casey" -> Zone(
+                zoneIdString, region,
+                country = listOf("Antarctica", "AQ", "🇦🇶"),
+                keywords = listOf("Casey Station"),
+            )
+            "$region/Davis" -> Zone(
+                zoneIdString, region,
+                country = listOf("Antarctica", "AQ", "🇦🇶"),
+                keywords = listOf("Davis Station"),
+            )
+            "$region/Mawson" -> Zone(
+                zoneIdString, region,
+                country = listOf("Antarctica", "AQ", "🇦🇶"),
+                keywords = listOf("Mawson Station"),
+            )
             "$region/Macquarie" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Casey Station", "Davis Station", "Mawson Station", "Macquarie Island", "Australia", "Research Station"),
+                keywords = listOf("Macquarie Island"),
             )
             "$region/DumontDUrville" -> Zone(
                 zoneIdString, region,
+                name = "Dumont d'Urville",
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Dumont d'Urville Station", "Adélie Land", "France", "Research Station"),
+                keywords = listOf("Dumont d'Urville Station", "Adélie Land"),
             )
             "$region/Rothera" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Rothera Station", "Adelaide Island", "United Kingdom", "Research Station"),
+                keywords = listOf("Rothera Station", "Adelaide Island"),
             )
             "$region/Syowa" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Syowa Station", "East Ongul Island", "Japan", "Research Station"),
+                keywords = listOf("Syowa Station", "East Ongul Island"),
             )
             "$region/Troll" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Troll Station", "Queen Maud Land", "Norway", "Research Station"),
+                keywords = listOf("Troll Station", "Queen Maud Land"),
             )
             "$region/Vostok" -> Zone(
                 zoneIdString, region,
                 country = listOf("Antarctica", "AQ", "🇦🇶"),
-                keywords = listOf("Vostok Station", "Russia", "Research Station"),
+                keywords = listOf("Vostok Station"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

@@ -18,6 +18,7 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             )
             "$region/Chatham" -> Zone(
                 zoneIdString, region,
+                name = "Chatham Islands",
                 country = listOf("New Zealand", "NZ", "\uD83C\uDDF3\uD83C\uDDFF"),
                 keywords = listOf("Chatham Islands", "Waitangi", "R\u0113kohu"),
             )
@@ -51,23 +52,35 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Northern Mariana Islands", "MP", "\uD83C\uDDF2\uD83C\uDDF5"),
                 keywords = listOf("Saipan", "Garapan", "Tinian", "Rota", "Susupe", "Chalan Kanoa"),
             )
-            "$region/Port_Moresby",
+            "$region/Port_Moresby" -> Zone(
+                zoneIdString, region,
+                country = listOf("Papua New Guinea", "PG", "\uD83C\uDDF5\uD83C\uDDEC"),
+                keywords = listOf("Port Moresby", "Lae", "Mount Hagen", "Madang", "Wewak", "Goroka"),
+            )
             "$region/Bougainville" -> Zone(
                 zoneIdString, region,
                 country = listOf("Papua New Guinea", "PG", "\uD83C\uDDF5\uD83C\uDDEC"),
-                keywords = listOf("Port Moresby", "Lae", "Mount Hagen", "Madang", "Wewak", "Goroka", "Arawa"),
+                keywords = listOf("Bougainville", "Arawa", "Buka"),
             )
             "$region/Noumea" -> Zone(
                 zoneIdString, region,
                 country = listOf("New Caledonia", "NC", "\uD83C\uDDF3\uD83C\uDDE8"),
                 keywords = listOf("Noum\u00E9a", "Mont-Dore", "Dumb\u00E9a", "Pa\u00EFta", "Kon\u00E9"),
             )
-            "$region/Tahiti",
-            "$region/Marquesas",
-            "$region/Gambier" -> Zone(
+            "$region/Tahiti" -> Zone(
                 zoneIdString, region,
                 country = listOf("French Polynesia", "PF", "\uD83C\uDDF5\uD83C\uDDEB"),
                 keywords = listOf("Papeete", "Faaa", "Punaauia", "Pirae", "Moorea", "Bora Bora", "Tahiti"),
+            )
+            "$region/Marquesas" -> Zone(
+                zoneIdString, region,
+                country = listOf("French Polynesia", "PF", "\uD83C\uDDF5\uD83C\uDDEB"),
+                keywords = listOf("Nuku Hiva", "Hiva Oa"),
+            )
+            "$region/Gambier" -> Zone(
+                zoneIdString, region,
+                country = listOf("French Polynesia", "PF", "\uD83C\uDDF5\uD83C\uDDEB"),
+                keywords = listOf("Mangareva", "Rikitea"),
             )
             "$region/Tongatapu" -> Zone(
                 zoneIdString, region,
@@ -105,12 +118,20 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Marshall Islands", "MH", "\uD83C\uDDF2\uD83C\uDDED"),
                 keywords = listOf("Majuro", "Ebeye", "Kwajalein", "Jabor", "Wotje"),
             )
-            "$region/Tarawa",
-            "$region/Kiritimati",
+            "$region/Tarawa" -> Zone(
+                zoneIdString, region,
+                country = listOf("Kiribati", "KI", "\uD83C\uDDF0\uD83C\uDDEE"),
+                keywords = listOf("Tarawa", "South Tarawa", "Betio", "Bairiki", "Bikenibeu"),
+            )
+            "$region/Kiritimati" -> Zone(
+                zoneIdString, region,
+                country = listOf("Kiribati", "KI", "\uD83C\uDDF0\uD83C\uDDEE"),
+                keywords = listOf("Kiritimati", "Line Islands"),
+            )
             "$region/Kanton" -> Zone(
                 zoneIdString, region,
                 country = listOf("Kiribati", "KI", "\uD83C\uDDF0\uD83C\uDDEE"),
-                keywords = listOf("Tarawa", "South Tarawa", "Betio", "Kiritimati", "Bairiki", "Bikenibeu"),
+                keywords = listOf("Kanton", "Phoenix Islands"),
             )
             "$region/Nauru" -> Zone(
                 zoneIdString, region,
@@ -122,12 +143,20 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Tuvalu", "TV", "\uD83C\uDDF9\uD83C\uDDFB"),
                 keywords = listOf("Funafuti", "Vaiaku", "Asau", "Tanrake"),
             )
-            "$region/Chuuk",
-            "$region/Pohnpei",
+            "$region/Chuuk" -> Zone(
+                zoneIdString, region,
+                country = listOf("Micronesia", "FM", "\uD83C\uDDEB\uD83C\uDDF2"),
+                keywords = listOf("Chuuk", "Weno"),
+            )
+            "$region/Pohnpei" -> Zone(
+                zoneIdString, region,
+                country = listOf("Micronesia", "FM", "\uD83C\uDDEB\uD83C\uDDF2"),
+                keywords = listOf("Palikir", "Pohnpei", "Kolonia"),
+            )
             "$region/Kosrae" -> Zone(
                 zoneIdString, region,
                 country = listOf("Micronesia", "FM", "\uD83C\uDDEB\uD83C\uDDF2"),
-                keywords = listOf("Palikir", "Weno", "Kolonia", "Chuuk", "Pohnpei", "Kosrae", "Tofol"),
+                keywords = listOf("Kosrae", "Tofol"),
             )
             "$region/Wallis" -> Zone(
                 zoneIdString, region,
@@ -151,6 +180,7 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
             )
             "$region/Easter" -> Zone(
                 zoneIdString, region,
+                name = "Easter Island",
                 country = listOf("Chile", "CL", "\uD83C\uDDE8\uD83C\uDDF1"),
                 keywords = listOf("Easter Island", "Hanga Roa", "Rapa Nui"),
             )
@@ -159,7 +189,7 @@ class PacificZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Ecuador", "EC", "\uD83C\uDDEA\uD83C\uDDE8"),
                 keywords = listOf("Gal\u00E1pagos", "Puerto Ayora", "Puerto Baquerizo Moreno", "Santa Cruz", "Isabela"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }

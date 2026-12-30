@@ -1,3 +1,4 @@
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -21,3 +22,6 @@ expect fun randomUUID(): String
 expect fun getVersionCode(): String
 
 expect fun getVersionName(): String
+
+/** What makes a line shorter than the font's own height: Android only does that while trimming, and Skia only while not. */
+expect val shortLineTrim: LineHeightStyle.Trim

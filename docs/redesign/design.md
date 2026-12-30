@@ -427,6 +427,7 @@ These came up while writing the plan. Each has a proposed answer, to check on sc
 | Phones narrower than 360 | 12-hour, GMT offsets and "+10 h 55 min" all fit at 360, with about 10 to spare beside your time. Below that, or with larger system text, the distance moves up to the end of the top line |
 | More people than fit | The list scrolls between the header and the bottom line; the ruler stays put |
 | Long names | One line, cut with "…"; "asleep", "just up", "bed soon" and the weekday always stay visible |
+| One-time hint beside a long name, or with larger text | When it doesn't fit beside who counts, it goes to the end of the list, set to the left |
 | Larger text on the share screen, "Who's it for?" and first open | The rules in "Larger text"; the picture itself never changes size |
 | "Who's it for?" on a large screen | A panel 400 wide at the bottom left, so the ruler stays full height |
 | Going back from Add or Edit with changes | Ask "Discard changes?" only if something was changed |

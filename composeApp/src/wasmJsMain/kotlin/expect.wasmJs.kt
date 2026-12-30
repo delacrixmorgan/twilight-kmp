@@ -1,7 +1,7 @@
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Storage
 import androidx.datastore.core.okio.WebLocalStorage
-import androidx.datastore.core.okio.WebSessionStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
@@ -25,10 +25,6 @@ actual fun platformModule() = module {
     single(named(LocalDataStore.Preferences.name)) {
         dataStore(WebLocalStorage(PreferencesSerializer, LocalDataStore.Preferences.path()))
     }
-    // An unfinished form belongs to its tab, so two tabs can't overwrite each other's draft.
-    single(named(LocalDataStore.CreateNewLocation.name)) {
-        dataStore(WebSessionStorage(PreferencesSerializer, LocalDataStore.CreateNewLocation.path()))
-    }
     single { DeviceClock { !browserHourCycle().startsWith("h1") } }
     single<LocationRepository> {
         WebLocationRepository(dataStore(WebLocalStorage(PreferencesSerializer, LOCATIONS_STORAGE_NAME)))
@@ -49,3 +45,5 @@ actual fun randomUUID(): String = Uuid.random().toString()
 actual fun getVersionCode(): String = WebAppVersion.CODE
 
 actual fun getVersionName(): String = WebAppVersion.NAME
+
+actual val shortLineTrim = LineHeightStyle.Trim.None

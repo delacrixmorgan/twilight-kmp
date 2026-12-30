@@ -4,8 +4,6 @@ import data.daylight.AwakeHours
 import data.daylight.WhoCounts
 import data.location.LocationRepository
 import data.location.model.Location
-import data.locationform.LocationFormRepository
-import data.locationform.model.NewLocationData
 import data.preferences.PreferencesRepository
 import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
@@ -57,23 +55,4 @@ internal class FakePreferences(
     override fun getWhoCounts(): Flow<WhoCounts> = whoCounts
     override fun isHintUsed(): Flow<Boolean> = hintUsed
     override suspend fun clear() = error("Not used in tests")
-}
-
-internal class FakeLocationForm(location: NewLocationData = NewLocationData()) : LocationFormRepository {
-    val location = MutableStateFlow(location)
-
-    override suspend fun saveID(value: String) = location.update { it.copy(id = value) }
-    override suspend fun saveName(value: String) = location.update { it.copy(label = value) }
-    override suspend fun saveRegionName(value: String) = location.update { it.copy(regionName = value) }
-    override suspend fun saveZoneId(value: String) = location.update { it.copy(zoneId = value) }
-
-    override fun getID(): Flow<String?> = location.map { it.id }
-    override fun getName(): Flow<String?> = location.map { it.label }
-    override fun getRegionName(): Flow<String?> = location.map { it.regionName }
-    override fun getZoneId(): Flow<String?> = location.map { it.zoneId }
-    override fun observeLocation(): Flow<NewLocationData> = location
-
-    override suspend fun clear() {
-        location.value = NewLocationData()
-    }
 }

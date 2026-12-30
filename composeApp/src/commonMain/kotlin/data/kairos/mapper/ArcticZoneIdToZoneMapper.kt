@@ -16,7 +16,7 @@ class ArcticZoneIdToZoneMapper : Mapper<List<String>, List<Zone>> {
                 country = listOf("Svalbard and Jan Mayen", "Norway", "SJ", "🇸🇯"),
                 keywords = listOf("Longyearbyen", "Svalbard", "Barentsburg", "Ny-Ålesund", "Pyramiden"),
             )
-            else -> Zone(zoneIdString, region)
+            else -> otherZone(zoneIdString, region)
         }
     }
 }
