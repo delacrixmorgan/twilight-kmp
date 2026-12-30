@@ -22,6 +22,8 @@ object DateFormat {
         minute()
     }
 
+    fun hourMinute(is24Hour: Boolean) = if (is24Hour) twentyFourHour else twelveHour
+
     // Thursday, 24 July
     val dayOfWeekDayMonth = LocalDateTime.Format {
         dayOfWeek(DayOfWeekNames.ENGLISH_FULL)

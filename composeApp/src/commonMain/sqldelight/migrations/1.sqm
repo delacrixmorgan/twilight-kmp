@@ -1,0 +1,3 @@
+-- 2026.03 (17) and earlier had no awake hours. Everyone saved then starts with 7:00 to 23:00.
+ALTER TABLE LocationEntity ADD COLUMN wakeMinute INTEGER NOT NULL DEFAULT 420;
+ALTER TABLE LocationEntity ADD COLUMN sleepMinute INTEGER NOT NULL DEFAULT 1380;

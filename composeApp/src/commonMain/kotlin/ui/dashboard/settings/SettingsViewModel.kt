@@ -3,6 +3,7 @@ package ui.dashboard.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
+import data.preferences.DeviceClock
 import data.preferences.PreferencesRepository
 import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
@@ -21,7 +22,8 @@ import org.koin.core.component.KoinComponent
 import rateUsStoreLink
 
 class SettingsViewModel(
-    private val preferences: PreferencesRepository
+    private val preferences: PreferencesRepository,
+    private val deviceClock: DeviceClock,
 ) : ViewModel(), KoinComponent {
     private var _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -38,6 +40,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             launch { preferences.getTheme().collect { theme -> _state.update { it.copy(theme = theme) } } }
             launch { preferences.getDateFormat().collect { dateFormat -> _state.update { it.copy(dateFormat = dateFormat) } } }
+            launch { deviceClock.is24Hour.collect { is24Hour -> _state.update { it.copy(deviceIs24Hour = is24Hour) } } }
             launch { preferences.getLocationFormat().collect { locationFormat -> _state.update { it.copy(locationFormat = locationFormat) } } }
         }
     }
@@ -84,6 +87,7 @@ data class SettingsUiState(
     val version: String = "",
     val theme: ThemePreference = ThemePreference.Default,
     val dateFormat: DateFormatPreference = DateFormatPreference.Default,
+    val deviceIs24Hour: Boolean = true,
     val locationFormat: LocationFormatPreference = LocationFormatPreference.Default,
 
     val showTheme: Boolean = false,

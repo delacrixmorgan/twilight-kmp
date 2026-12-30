@@ -3,6 +3,7 @@ package data.location
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cash.sqldelight.coroutines.mapToOne
+import data.daylight.AwakeHours
 import data.location.model.Location
 import di.TwilightDatabaseWrapper
 import kotlinx.coroutines.Dispatchers
@@ -27,16 +28,12 @@ internal class LocationRepositoryImpl : LocationRepository, KoinComponent {
     override fun getLocation(location: Location): Flow<Location?> =
         queries?.selectById(
             id = location.id,
-            mapper = { id, label, regionName, zoneIdString ->
-                Location(id, label, regionName, zoneIdString)
-            }
+            mapper = ::toLocation
         )?.asFlow()?.mapToOne(Dispatchers.Default) ?: flowOf(null)
 
     override fun getLocations(): Flow<List<Location>> =
         queries?.selectAll(
-            mapper = { id, label, regionName, zoneIdString ->
-                Location(id, label, regionName, zoneIdString)
-            }
+            mapper = ::toLocation
         )?.asFlow()?.mapToList(Dispatchers.Default) ?: flowOf(emptyList())
 
     override suspend fun addLocation(location: Location) {
@@ -44,7 +41,9 @@ internal class LocationRepositoryImpl : LocationRepository, KoinComponent {
             id = location.id,
             label = location.name,
             regionName = location.regionName,
-            zoneIdString = location.zoneId
+            zoneIdString = location.zoneId,
+            wakeMinute = location.awakeHours.wakeMinute.toLong(),
+            sleepMinute = location.awakeHours.sleepMinute.toLong(),
         )
     }
 
@@ -53,6 +52,8 @@ internal class LocationRepositoryImpl : LocationRepository, KoinComponent {
             label = location.name,
             regionName = location.regionName,
             zoneIdString = location.zoneId,
+            wakeMinute = location.awakeHours.wakeMinute.toLong(),
+            sleepMinute = location.awakeHours.sleepMinute.toLong(),
             id = location.id
         )
     }
@@ -64,4 +65,13 @@ internal class LocationRepositoryImpl : LocationRepository, KoinComponent {
     override suspend fun deleteLocations() {
         queries?.deleteAll()
     }
+
+    private fun toLocation(
+        id: String,
+        label: String,
+        regionName: String,
+        zoneIdString: String,
+        wakeMinute: Long,
+        sleepMinute: Long,
+    ) = Location(id, label, regionName, zoneIdString, AwakeHours(wakeMinute.toInt(), sleepMinute.toInt()))
 }

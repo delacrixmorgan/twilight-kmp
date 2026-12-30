@@ -73,4 +73,8 @@ class KairosRepository : KoinComponent {
     fun search(zoneId: String?): Zone? {
         return zones.firstOrNull { it.zoneIdString == zoneId }
     }
+
+    /** Falls back to the zone's own name, because a device can be set to one that isn't in [zones]. */
+    fun cityName(zoneId: String): String =
+        search(zoneId)?.city ?: zoneId.substringAfterLast('/').replace('_', ' ')
 }

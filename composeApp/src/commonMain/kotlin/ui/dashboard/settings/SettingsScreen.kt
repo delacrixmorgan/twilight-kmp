@@ -133,7 +133,7 @@ fun SettingsScreen(
         sheetState = dateFormatBottomSheetState,
         title = "Date Format",
         selectedIndex = state.dateFormat.ordinal,
-        items = DateFormatPreference.entries.map { RadioRowData(id = it.name, label = it.label, description = it.description) },
+        items = DateFormatPreference.entries.map { RadioRowData(id = it.name, label = it.label, description = it.description(state.deviceIs24Hour)) },
         onSelected = { selectedItem ->
             onAction(SettingsAction.OnDateFormatSelected(DateFormatPreference.entries.first { it.name == selectedItem.id }))
         },

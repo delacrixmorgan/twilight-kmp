@@ -1,4 +1,5 @@
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
@@ -6,6 +7,7 @@ import com.delacrixmorgan.twilight.TwilightDatabase
 import com.delacrixmorgan.twilight.android.BuildConfig
 import data.location.LocationRepository
 import data.location.LocationRepositoryImpl
+import data.preferences.DeviceClock
 import data.utils.LocalDataStore
 import di.TwilightDatabaseWrapper
 import org.koin.core.qualifier.named
@@ -21,6 +23,7 @@ actual fun platformModule() = module {
         val driver = AndroidSqliteDriver(TwilightDatabase.Schema, get(), "twilight.db")
         TwilightDatabaseWrapper(TwilightDatabase(driver))
     }
+    single { DeviceClock { DateFormat.is24HourFormat(get()) } }
     single<LocationRepository> { LocationRepositoryImpl() }
 }
 

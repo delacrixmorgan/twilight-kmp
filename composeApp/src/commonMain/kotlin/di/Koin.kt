@@ -32,8 +32,8 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
 
 fun viewModelModule() = module {
     // Dashboard
-    viewModel { TodayViewModel(get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get()) }
+    viewModel { TodayViewModel(get(), get(), get(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get()) }
     viewModel { AppInfoViewModel() }
     // Form
     viewModel { SetupNameViewModel(get(), get()) }

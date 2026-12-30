@@ -114,4 +114,15 @@ class KairosRepositoryTest : KoinTest {
             actual = actualLocalDateTime.toString()
         )
     }
+
+    /**
+     * Your own city
+     */
+    @Test
+    fun `Given a zone that isn't listed When named Then it falls back to the zone's own name`() {
+        assertEquals("Kuala Lumpur", kairosRepository.cityName("Asia/Kuala_Lumpur"))
+        assertEquals("UTC", kairosRepository.cityName("UTC"))
+        assertEquals("GMT-8", kairosRepository.cityName("Etc/GMT-8"))
+        assertEquals("Some New City", kairosRepository.cityName("Nowhere/Some_New_City"))
+    }
 }

@@ -7,9 +7,11 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
 import data.location.LocationRepository
 import data.location.WebLocationRepository
+import data.preferences.DeviceClock
 import data.utils.LocalDataStore
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -27,6 +29,7 @@ actual fun platformModule() = module {
     single(named(LocalDataStore.CreateNewLocation.name)) {
         dataStore(WebSessionStorage(PreferencesSerializer, LocalDataStore.CreateNewLocation.path()))
     }
+    single { DeviceClock { !browserHourCycle().startsWith("h1") } }
     single<LocationRepository> {
         WebLocationRepository(dataStore(WebLocalStorage(PreferencesSerializer, LOCATIONS_STORAGE_NAME)))
     }
@@ -34,6 +37,11 @@ actual fun platformModule() = module {
 
 private fun dataStore(storage: Storage<Preferences>): DataStore<Preferences> =
     PreferenceDataStoreFactory.create(storage = storage)
+
+/** "h23" or "h24" for the 24-hour clock, "h11" or "h12" for the 12-hour one. */
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun browserHourCycle(): String =
+    js("new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle || 'h23'")
 
 @OptIn(ExperimentalUuidApi::class)
 actual fun randomUUID(): String = Uuid.random().toString()

@@ -54,7 +54,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import data.location.model.Location
-import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
 import data.utils.DateFormat
 import data.utils.now
@@ -258,7 +257,7 @@ private fun LocalLocationHeader(
     Column {
         NameTimeView(
             locationFormatPreference = state.locationFormatPreference,
-            dateFormatPreference = state.dateFormatPreference,
+            is24Hour = state.is24Hour,
             offsetInMinutes = state.offsetInMinutes,
             location = location
         )
@@ -275,7 +274,7 @@ private fun LocationList(
         items(count = state.locations.size, key = { state.locations[it].id }) { index ->
             EditableNameTimeView(
                 locationFormatPreference = state.locationFormatPreference,
-                dateFormatPreference = state.dateFormatPreference,
+                is24Hour = state.is24Hour,
                 offsetInMinutes = state.offsetInMinutes,
                 location = state.locations[index],
                 onClick = { onAction(TodayAction.OnSelectedLocation(it)) },
@@ -304,7 +303,7 @@ private fun LocationGrid(
         items(count = state.locations.size, key = { state.locations[it].id }) { index ->
             EditableNameTimeView(
                 locationFormatPreference = state.locationFormatPreference,
-                dateFormatPreference = state.dateFormatPreference,
+                is24Hour = state.is24Hour,
                 offsetInMinutes = state.offsetInMinutes,
                 location = state.locations[index],
                 onClick = { onAction(TodayAction.OnSelectedLocation(it)) },
@@ -389,7 +388,7 @@ internal fun EditLocationDialog(
         LocationFormatPreference.Place,
         LocationFormatPreference.PlaceWithGMT -> location?.regionName
         LocationFormatPreference.Person,
-        LocationFormatPreference.PersonWithGMT -> location?.name
+        LocationFormatPreference.PersonWithGMT -> location?.nameOrCity
     }
     AlertDialog(
         icon = { Icon(Icons.Rounded.Edit, contentDescription = "Edit") },
@@ -408,14 +407,14 @@ internal fun EditLocationDialog(
 @Composable
 private fun EditableNameTimeView(
     locationFormatPreference: LocationFormatPreference,
-    dateFormatPreference: DateFormatPreference,
+    is24Hour: Boolean,
     offsetInMinutes: Int,
     location: Location,
     onClick: ((Location) -> Unit)
 ) {
     NameTimeView(
         locationFormatPreference = locationFormatPreference,
-        dateFormatPreference = dateFormatPreference,
+        is24Hour = is24Hour,
         offsetInMinutes = offsetInMinutes,
         location = location,
         onClick = onClick
@@ -426,19 +425,14 @@ private fun EditableNameTimeView(
 @Composable
 private fun NameTimeView(
     locationFormatPreference: LocationFormatPreference,
-    dateFormatPreference: DateFormatPreference,
+    is24Hour: Boolean,
     offsetInMinutes: Int,
     location: Location,
     onClick: ((Location) -> Unit)? = null,
 ) {
     val offsetMinutes = DateTimePeriod(minutes = offsetInMinutes)
     val adjustedTime = LocalDateTime.now(location.zone).toInstant(location.zone).plus(offsetMinutes, TimeZone.UTC).toLocalDateTime(location.zone)
-    val hourMinuteTime = adjustedTime.format(
-        when (dateFormatPreference) {
-            DateFormatPreference.Twelve -> DateFormat.twelveHour
-            DateFormatPreference.TwentyFour -> DateFormat.twentyFourHour
-        }
-    )
+    val hourMinuteTime = adjustedTime.format(DateFormat.hourMinute(is24Hour))
     val dateMonthTime = adjustedTime.format(DateFormat.dayOfWeekDayMonth)
     Column(
         modifier = Modifier
@@ -457,7 +451,7 @@ private fun NameTimeView(
                     LocationFormatPreference.Place,
                     LocationFormatPreference.PlaceWithGMT -> location.regionName
                     LocationFormatPreference.Person,
-                    LocationFormatPreference.PersonWithGMT -> location.name
+                    LocationFormatPreference.PersonWithGMT -> location.nameOrCity
                 },
                 style = MaterialTheme.typography.titleLarge
             )

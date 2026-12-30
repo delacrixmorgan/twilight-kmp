@@ -7,13 +7,14 @@ import data.kairos.KairosRepository
 import data.location.LocationRepository
 import data.location.model.Location
 import data.locationform.LocationFormRepository
+import data.preferences.DeviceClock
 import data.preferences.PreferencesRepository
-import data.preferences.model.DateFormatPreference
 import data.preferences.model.LocationFormatPreference
 import data.utils.now
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -28,13 +29,14 @@ class TodayViewModel(
     private val repository: LocationRepository,
     private val kairosRepository: KairosRepository,
     private val locationFormRepository: LocationFormRepository,
+    private val deviceClock: DeviceClock,
 ) : ViewModel(), KoinComponent {
     companion object {
         const val SCROLL_WHEEL_PAGE_SIZE = 300
         const val SMOOTH_SCROLL_IN_MINUTES_THRESHOLD = 5 * 60
     }
 
-    private var _state = MutableStateFlow(TodayUiState())
+    private var _state = MutableStateFlow(TodayUiState(is24Hour = deviceClock.is24Hour.value))
     val state: StateFlow<TodayUiState> = _state.asStateFlow()
 
     init {
@@ -45,8 +47,10 @@ class TodayViewModel(
     private fun loadPreferences() {
         viewModelScope.launch {
             launch {
-                preferences.getDateFormat().collect { dateFormat ->
-                    _state.update { it.copy(dateFormatPreference = dateFormat) }
+                combine(preferences.getDateFormat(), deviceClock.is24Hour) { choice, deviceIs24Hour ->
+                    choice.is24Hour(deviceIs24Hour)
+                }.collect { is24Hour ->
+                    _state.update { it.copy(is24Hour = is24Hour) }
                 }
             }
             launch {
@@ -59,18 +63,10 @@ class TodayViewModel(
 
     @OptIn(ExperimentalTime::class)
     private fun loadLocations() {
-        val currentTimeZone = TimeZone.currentSystemDefault()
-        val zone = kairosRepository.search(currentTimeZone.id)
-        if (zone != null) {
-            _state.update {
-                it.copy(
-                    localLocation = Location(
-                        name = zone.city,
-                        regionName = zone.city,
-                        zoneId = zone.zoneIdString
-                    )
-                )
-            }
+        val zoneId = TimeZone.currentSystemDefault().id
+        val city = kairosRepository.cityName(zoneId)
+        _state.update {
+            it.copy(localLocation = Location(name = city, regionName = city, zoneId = zoneId))
         }
         viewModelScope.launch {
             repository.getLocations().collect { locations ->
@@ -171,7 +167,7 @@ data class TodayUiState(
     val offsetInMinutes: Int = 0,
     val formattedOffSetInMinutes: String = "",
     val isFirstItemVisible: Boolean = false,
-    val dateFormatPreference: DateFormatPreference = DateFormatPreference.Default,
+    val is24Hour: Boolean = true,
     val locationFormatPreference: LocationFormatPreference = LocationFormatPreference.Default,
 
     val openAddLocation: Boolean = false,

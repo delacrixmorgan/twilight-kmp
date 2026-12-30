@@ -3,12 +3,14 @@ CREATE TABLE LocationEntity (
     label TEXT NOT NULL,
     regionName TEXT NOT NULL,
     zoneIdString TEXT NOT NULL,
+    wakeMinute INTEGER NOT NULL DEFAULT 420,
+    sleepMinute INTEGER NOT NULL DEFAULT 1380,
     PRIMARY KEY(id)
 );
 
 insertItem:
-INSERT OR REPLACE INTO LocationEntity(id, label, regionName, zoneIdString)
-VALUES(?,?,?,?);
+INSERT OR REPLACE INTO LocationEntity(id, label, regionName, zoneIdString, wakeMinute, sleepMinute)
+VALUES(?,?,?,?,?,?);
 
 selectAll:
 SELECT * FROM LocationEntity;
@@ -18,7 +20,7 @@ SELECT * FROM LocationEntity WHERE id = ?;
 
 update:
 UPDATE LocationEntity
-SET label = ?, regionName = ?, zoneIdString = ?
+SET label = ?, regionName = ?, zoneIdString = ?, wakeMinute = ?, sleepMinute = ?
 WHERE id = ?;
 
 deleteById:

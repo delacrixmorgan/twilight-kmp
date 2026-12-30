@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import data.daylight.AwakeHours
 import data.location.model.Location
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,7 +20,11 @@ internal class WebLocationRepository(
 ) : LocationRepository {
     private companion object {
         val KEY_LOCATIONS = stringPreferencesKey("locations")
-        val json = Json { ignoreUnknownKeys = true }
+        val json = Json {
+            ignoreUnknownKeys = true
+            // So that changing a default later can't change what somebody has saved.
+            encodeDefaults = true
+        }
     }
 
     override fun getLocation(location: Location): Flow<Location?> =
@@ -60,8 +65,13 @@ private data class LocationRecord(
     val label: String,
     val regionName: String,
     val zoneId: String,
+    // Lists saved by 2026.03 and earlier don't have these two.
+    val wakeMinute: Int = AwakeHours.Default.wakeMinute,
+    val sleepMinute: Int = AwakeHours.Default.sleepMinute,
 )
 
-private fun Location.toRecord() = LocationRecord(id, name, regionName, zoneId)
+private fun Location.toRecord() =
+    LocationRecord(id, name, regionName, zoneId, awakeHours.wakeMinute, awakeHours.sleepMinute)
 
-private fun LocationRecord.toLocation() = Location(id, label, regionName, zoneId)
+private fun LocationRecord.toLocation() =
+    Location(id, label, regionName, zoneId, AwakeHours(wakeMinute, sleepMinute))
