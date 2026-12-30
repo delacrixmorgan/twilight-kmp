@@ -1,475 +1,277 @@
 package ui.dashboard.today
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import data.location.model.Location
-import data.preferences.model.LocationFormatPreference
-import data.utils.DateFormat
-import data.utils.now
+import androidx.lifecycle.compose.LifecycleStartEffect
+import data.daylight.SharedLine
 import kotlinx.coroutines.launch
-import kotlinx.datetime.DateTimePeriod
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.format
-import kotlinx.datetime.offsetIn
-import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
-import ui.component.VerticalScrollWheel
-import ui.dashboard.today.TodayViewModel.Companion.SCROLL_WHEEL_PAGE_SIZE
-import ui.dashboard.today.TodayViewModel.Companion.SMOOTH_SCROLL_IN_MINUTES_THRESHOLD
-import kotlin.time.ExperimentalTime
+import ui.component.TimeRuler
+import ui.component.TimeRulerState
+import ui.component.TimeRulerWidth
+import ui.theme.AppTheme
+import kotlin.time.Instant
 
-private val WheelWidth = 96.dp
-private val GridMinCellSize = 280.dp
-private val FabClearance = 88.dp
-
+/** @param onDarkTextChange whether text is dark, which the system bars have to match */
 @Composable
 fun TodayScreen(
-    modifier: Modifier,
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     state: TodayUiState,
+    isDark: Boolean,
     onAction: (TodayAction) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenForm: () -> Unit,
+    onDarkTextChange: (Boolean) -> Unit,
 ) {
-    // Hoisted so the time offset survives layout switches (rotation, fold/unfold).
-    val listState = rememberLazyListState()
-    val coroutineScope = rememberCoroutineScope()
-    var rootBounds by remember { mutableStateOf<Rect?>(null) }
-    val layout = rememberTodayLayout(rootBounds)
+    if (!state.isLoaded) return
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onGloballyPositioned { rootBounds = it.boundsInWindow() }
-    ) {
-        when (layout) {
-            TodayLayout.Compact -> CompactLayout(state, listState, onAction)
-            is TodayLayout.Wide -> WideLayout(layout, state, listState, onAction)
-            is TodayLayout.Book -> BookLayout(layout, state, listState, onAction)
-            is TodayLayout.Tabletop -> TabletopLayout(layout, state, listState, onAction)
+    val currentOnAction by rememberUpdatedState(onAction)
+    val ruler = remember {
+        TimeRulerState(
+            now = state.now,
+            shown = state.shown,
+            onMove = { currentOnAction(TodayAction.OnTimeMoved(it)) },
+            onSettle = { currentOnAction(TodayAction.OnTimeSettled(it)) },
+        )
+    }
+    LaunchedEffect(ruler, state.now, state.isFollowingNow) { ruler.follow(state.now, state.isFollowingNow) }
+    LifecycleStartEffect(ruler) {
+        onStopOrDispose { ruler.stop() }
+    }
+
+    val colors = rememberTodayColors(isDark, state.zone, ruler)
+    val hasDarkText by remember(colors) { derivedStateOf { colors.palette.hasDarkText } }
+    val currentOnDarkTextChange by rememberUpdatedState(onDarkTextChange)
+    LaunchedEffect(hasDarkText) { currentOnDarkTextChange(hasDarkText) }
+
+    val currentOnOpenForm by rememberUpdatedState(onOpenForm)
+    LaunchedEffect(state.isFormReady) {
+        if (state.isFormReady) {
+            currentOnAction(TodayAction.OnFormOpened)
+            currentOnOpenForm()
         }
     }
 
-    EditLocationDialog(
-        isVisible = state.openEditLocationDialog,
-        location = state.selectedLocation,
-        locationFormatPreference = state.locationFormatPreference,
-        onDelete = { onAction(TodayAction.OnItemDeleteClicked) },
-        onEdit = { onAction(TodayAction.OnItemEditClicked) },
-        onDismiss = { onAction(TodayAction.CloseEditLocationDialog) }
+    val scope = rememberCoroutineScope()
+    val typedTime = remember(ruler) { TypedTime(ruler::jumpTo) }
+    val today = Today(
+        state = state,
+        colors = colors,
+        ruler = ruler,
+        typedTime = typedTime,
+        glideTo = { scope.launch { ruler.glideTo(it) } },
+        backToNow = { scope.launch { if (ruler.glideTo(ruler.now)) currentOnAction(TodayAction.OnBackToNow) } },
+        onAction = onAction,
+        onOpenSettings = onOpenSettings,
     )
 
-    LaunchedEffect(state, lifecycleOwner) {
-        if (state.scrollToTop) {
-            coroutineScope.launch {
-                if (state.offsetInMinutes > SMOOTH_SCROLL_IN_MINUTES_THRESHOLD) {
-                    listState.scrollToItem(SCROLL_WHEEL_PAGE_SIZE)
-                    listState.animateScrollToItem(0)
-                } else {
-                    listState.animateScrollToItem(0)
-                }
-                onAction(TodayAction.OnScrollToTopClicked(scroll = false))
-            }
-        }
-    }
-}
-
-@Composable
-private fun BoxScope.CompactLayout(
-    state: TodayUiState,
-    listState: LazyListState,
-    onAction: (TodayAction) -> Unit,
-) {
-    Row {
-        Column(Modifier.weight(2F).padding(top = 16.dp)) {
-            LocalLocationHeader(state)
-            LocationList(state, onAction)
-            Spacer(Modifier.height(32.dp))
-        }
-
-        Wheel(
-            modifier = Modifier.weight(1F).fillMaxSize().defaultMinSize(minHeight = 0.dp).padding(horizontal = 24.dp),
-            listState = listState,
-            onAction = onAction,
-        )
-    }
-
-    AddFab(Modifier.align(Alignment.BottomEnd), onAction)
-    ScrollToTopPill(Modifier.align(Alignment.BottomCenter), state, onAction)
-}
-
-@Composable
-private fun BoxScope.WideLayout(
-    layout: TodayLayout.Wide,
-    state: TodayUiState,
-    listState: LazyListState,
-    onAction: (TodayAction) -> Unit,
-) {
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.weight(1F).fillMaxHeight().padding(top = 16.dp)) {
-            // On short windows (landscape phone) the header scrolls away with the grid.
-            if (!layout.isHeightCompact) LocalLocationHeader(state)
-            LocationGrid(
-                modifier = Modifier.weight(1F),
-                state = state,
-                includeHeader = layout.isHeightCompact,
-                onAction = onAction,
-            )
-        }
-
-        Wheel(
-            modifier = Modifier.width(WheelWidth).fillMaxHeight().padding(horizontal = 24.dp),
-            listState = listState,
-            onAction = onAction,
-        )
-    }
-
-    AddFab(Modifier.align(Alignment.BottomEnd), onAction)
-    ScrollToTopPill(Modifier.align(Alignment.BottomCenter), state, onAction)
-}
-
-@Composable
-private fun BookLayout(
-    layout: TodayLayout.Book,
-    state: TodayUiState,
-    listState: LazyListState,
-    onAction: (TodayAction) -> Unit,
-) {
-    Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(layout.startPaneWidth).fillMaxHeight().padding(top = 16.dp)) {
-            LocalLocationHeader(state)
-            LocationGrid(
-                modifier = Modifier.weight(1F),
-                state = state,
-                includeHeader = false,
-                onAction = onAction,
-            )
-        }
-
-        Spacer(Modifier.width(layout.hingeWidth))
-
-        Box(Modifier.weight(1F).fillMaxHeight()) {
-            Wheel(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
-                listState = listState,
-                onAction = onAction,
-            )
-            AddFab(Modifier.align(Alignment.BottomEnd), onAction)
-            ScrollToTopPill(Modifier.align(Alignment.BottomCenter), state, onAction)
-        }
-    }
-}
-
-@Composable
-private fun TabletopLayout(
-    layout: TodayLayout.Tabletop,
-    state: TodayUiState,
-    listState: LazyListState,
-    onAction: (TodayAction) -> Unit,
-) {
-    Column(Modifier.fillMaxSize()) {
+    var bounds by remember { mutableStateOf<Rect?>(null) }
+    val focusManager = LocalFocusManager.current
+    // For what happens to be drawn in it, such as the ripple of a tap.
+    val contentColor = remember(colors, hasDarkText) { Snapshot.withoutReadObservation { colors.palette.text } }
+    CompositionLocalProvider(LocalContentColor provides contentColor) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(layout.topPaneHeight),
-            contentAlignment = Alignment.Center,
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(colors.palette.background) }
+                .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
+                .windowInsetsPadding(
+                    WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                )
+                .onGloballyPositioned { bounds = it.boundsInWindow() }
         ) {
-            LocalLocationHeader(state, showDivider = false)
-            ScrollToTopPill(Modifier.align(Alignment.BottomCenter), state, onAction)
-        }
-
-        Spacer(Modifier.height(layout.hingeHeight))
-
-        Box(Modifier.weight(1F).fillMaxWidth()) {
-            Row(Modifier.fillMaxSize()) {
-                LocationGrid(
-                    modifier = Modifier.weight(1F).fillMaxHeight(),
-                    state = state,
-                    includeHeader = false,
-                    onAction = onAction,
-                )
-                Wheel(
-                    modifier = Modifier.width(WheelWidth).fillMaxHeight().padding(horizontal = 24.dp),
-                    listState = listState,
-                    onAction = onAction,
-                )
+            when (val layout = rememberTodayLayout(bounds)) {
+                TodayLayout.Compact -> today.OnePane()
+                is TodayLayout.Wide -> if (layout.isHeightCompact) today.SideBySide() else today.OnePane()
+                is TodayLayout.Book -> today.Book(layout)
+                is TodayLayout.Tabletop -> today.Tabletop(layout)
             }
-            AddFab(Modifier.align(Alignment.BottomEnd), onAction)
         }
     }
-}
 
-@Composable
-private fun LocalLocationHeader(
-    state: TodayUiState,
-    showDivider: Boolean = true,
-) {
-    val location = state.localLocation ?: return
-    Column {
-        NameTimeView(
-            locationFormatPreference = state.locationFormatPreference,
-            is24Hour = state.is24Hour,
-            offsetInMinutes = state.offsetInMinutes,
-            location = location
-        )
-        if (showDivider) HorizontalDivider(color = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-@Composable
-private fun LocationList(
-    state: TodayUiState,
-    onAction: (TodayAction) -> Unit,
-) {
-    LazyColumn(state = rememberLazyListState()) {
-        items(count = state.locations.size, key = { state.locations[it].id }) { index ->
-            EditableNameTimeView(
-                locationFormatPreference = state.locationFormatPreference,
-                is24Hour = state.is24Hour,
-                offsetInMinutes = state.offsetInMinutes,
-                location = state.locations[index],
-                onClick = { onAction(TodayAction.OnSelectedLocation(it)) },
+    state.selectedPerson?.let { person ->
+        AppTheme(colors.palette) {
+            EditLocationDialog(
+                label = state.people.firstOrNull { it.id == person.id }?.name.orEmpty(),
+                onDelete = { onAction(TodayAction.OnDeleteClicked(person)) },
+                onEdit = { onAction(TodayAction.OnEditClicked(person)) },
+                onDismiss = { onAction(TodayAction.OnDialogDismissed) },
             )
         }
     }
 }
 
+/** The parts of Today, for each layout to put in its own places. */
+private class Today(
+    val state: TodayUiState,
+    val colors: TodayColors,
+    val ruler: TimeRulerState,
+    val typedTime: TypedTime,
+    val glideTo: (Instant) -> Unit,
+    val backToNow: () -> Unit,
+    val onAction: (TodayAction) -> Unit,
+    val onOpenSettings: () -> Unit,
+)
+
+/** A portrait phone. Anything wider has the list in columns. */
 @Composable
-private fun LocationGrid(
-    modifier: Modifier,
-    state: TodayUiState,
-    includeHeader: Boolean,
-    onAction: (TodayAction) -> Unit,
-) {
-    LazyVerticalGrid(
-        modifier = modifier,
-        columns = GridCells.Adaptive(minSize = GridMinCellSize),
-        contentPadding = PaddingValues(bottom = FabClearance),
-    ) {
-        if (includeHeader && state.localLocation != null) {
-            item(key = LOCAL_LOCATION_KEY, span = { GridItemSpan(maxLineSpan) }) {
-                LocalLocationHeader(state)
-            }
+private fun Today.OnePane() = BottomPane { bottom, width ->
+    Header(width, lineEndsBefore = TimeRulerWidth)
+    Box(Modifier.weight(1f)) {
+        PeopleOrFirstOpen(bottom, Modifier.padding(end = TimeRulerWidth))
+        Ruler(Modifier.align(Alignment.TopEnd))
+    }
+}
+
+/** A phone on its side: too short for the list under the header. */
+@Composable
+private fun Today.SideBySide() = Row(Modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f)) {
+        BottomPane { _, width ->
+            Header(width)
+            Spacer(Modifier.weight(1f))
         }
-        items(count = state.locations.size, key = { state.locations[it].id }) { index ->
-            EditableNameTimeView(
-                locationFormatPreference = state.locationFormatPreference,
-                is24Hour = state.is24Hour,
-                offsetInMinutes = state.offsetInMinutes,
-                location = state.locations[index],
-                onClick = { onAction(TodayAction.OnSelectedLocation(it)) },
-            )
+    }
+    Box(Modifier.weight(1f)) {
+        PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true), Modifier.padding(end = TimeRulerWidth))
+        Ruler(Modifier.align(Alignment.TopEnd))
+    }
+}
+
+@Composable
+private fun Today.Book(layout: TodayLayout.Book) = Row(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.width(layout.startPaneWidth)) {
+        val width = maxWidth
+        Column {
+            Header(width)
+            Box(Modifier.weight(1f)) { PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true)) }
+        }
+    }
+    Spacer(Modifier.width(layout.hingeWidth))
+    Box(Modifier.weight(1f)) {
+        BottomPane { _, _ ->
+            Box(Modifier.weight(1f).fillMaxWidth()) { Ruler(Modifier.align(Alignment.TopEnd)) }
         }
     }
 }
 
 @Composable
-private fun Wheel(
-    modifier: Modifier,
-    listState: LazyListState,
-    onAction: (TodayAction) -> Unit,
-) {
-    VerticalScrollWheel(
-        modifier = modifier,
-        listState = listState,
-        onScrolled = { offsetInMinutes, isFirstItemVisible ->
-            onAction(TodayAction.OnTimeWheelScrolled(offsetInMinutes, isFirstItemVisible))
+private fun Today.Tabletop(layout: TodayLayout.Tabletop) = Column(Modifier.fillMaxSize()) {
+    Box(Modifier.height(layout.topPaneHeight)) {
+        BottomPane { _, width ->
+            Header(width)
+            Spacer(Modifier.weight(1f))
         }
-    )
-}
-
-@Composable
-private fun AddFab(
-    modifier: Modifier,
-    onAction: (TodayAction) -> Unit,
-) {
-    Box(modifier = modifier.padding(16.dp)) {
-        FloatingActionButton(onClick = { onAction(TodayAction.OpenCreateLocation) }) {
-            Icon(Icons.Rounded.Add, "Add")
-        }
+    }
+    Spacer(Modifier.height(layout.hingeHeight))
+    Box(Modifier.weight(1f)) {
+        PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true), Modifier.padding(end = TimeRulerWidth))
+        Ruler(Modifier.align(Alignment.TopEnd))
     }
 }
 
+/** A pane with the bottom lines and icons in it, under the [content]. */
 @Composable
-private fun ScrollToTopPill(
-    modifier: Modifier,
-    state: TodayUiState,
-    onAction: (TodayAction) -> Unit,
-) {
-    Box(modifier = modifier.padding(bottom = 16.dp)) {
-        AnimatedVisibility(
-            visible = !state.isFirstItemVisible && state.offsetInMinutes != 0,
-            enter = slideInVertically(
-                initialOffsetY = { it / 2 },
-            ),
-            exit = slideOutVertically(
-                targetOffsetY = { it / 2 },
-            ),
-        ) {
-            Button(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    top = 4.dp,
-                    end = 12.dp,
-                    bottom = 4.dp,
-                ),
-                onClick = { onAction(TodayAction.OnScrollToTopClicked(scroll = true)) }
-            ) {
-                Text(state.formattedOffSetInMinutes)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.ArrowUpward, "Up")
-            }
-        }
-    }
-}
-
-private const val LOCAL_LOCATION_KEY = "today_local_location"
-
-@Composable
-internal fun EditLocationDialog(
-    isVisible: Boolean,
-    location: Location?,
-    locationFormatPreference: LocationFormatPreference,
-    onDelete: () -> Unit,
-    onEdit: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    if (!isVisible) return
-    val label = when (locationFormatPreference) {
-        LocationFormatPreference.Place,
-        LocationFormatPreference.PlaceWithGMT -> location?.regionName
-        LocationFormatPreference.Person,
-        LocationFormatPreference.PersonWithGMT -> location?.nameOrCity
-    }
-    AlertDialog(
-        icon = { Icon(Icons.Rounded.Edit, contentDescription = "Edit") },
-        title = { Text(text = "Change Location") },
-        text = { Text(text = "What would you like to do to location \"$label\"?") },
-        confirmButton = {
-            TextButton(onClick = { onDelete() }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = {
-            TextButton(onClick = { onEdit() }) { Text("Edit") }
-        },
-        onDismissRequest = { onDismiss() },
-    )
-}
-
-@Composable
-private fun EditableNameTimeView(
-    locationFormatPreference: LocationFormatPreference,
-    is24Hour: Boolean,
-    offsetInMinutes: Int,
-    location: Location,
-    onClick: ((Location) -> Unit)
-) {
-    NameTimeView(
-        locationFormatPreference = locationFormatPreference,
-        is24Hour = is24Hour,
-        offsetInMinutes = offsetInMinutes,
-        location = location,
-        onClick = onClick
-    )
-}
-
-@OptIn(ExperimentalTime::class)
-@Composable
-private fun NameTimeView(
-    locationFormatPreference: LocationFormatPreference,
-    is24Hour: Boolean,
-    offsetInMinutes: Int,
-    location: Location,
-    onClick: ((Location) -> Unit)? = null,
-) {
-    val offsetMinutes = DateTimePeriod(minutes = offsetInMinutes)
-    val adjustedTime = LocalDateTime.now(location.zone).toInstant(location.zone).plus(offsetMinutes, TimeZone.UTC).toLocalDateTime(location.zone)
-    val hourMinuteTime = adjustedTime.format(DateFormat.hourMinute(is24Hour))
-    val dateMonthTime = adjustedTime.format(DateFormat.dayOfWeekDayMonth)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .then(if (onClick != null) Modifier.clickable { onClick(location) } else Modifier)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = when (locationFormatPreference) {
-                    LocationFormatPreference.Place,
-                    LocationFormatPreference.PlaceWithGMT -> location.regionName
-                    LocationFormatPreference.Person,
-                    LocationFormatPreference.PersonWithGMT -> location.nameOrCity
+private fun Today.BottomPane(content: @Composable ColumnScope.(BottomLayout, width: Dp) -> Unit) =
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val width = maxWidth
+        val bottom = rememberBottomLayout(state, width)
+        Column(Modifier.fillMaxSize()) {
+            content(bottom, width)
+            TodayBottom(
+                state = state,
+                colors = colors,
+                layout = bottom,
+                onSharedClick = { tap ->
+                    when (tap) {
+                        SharedLine.Tap.BackToNow -> backToNow()
+                        is SharedLine.Tap.GoTo -> glideTo(tap.moment)
+                    }
                 },
-                style = MaterialTheme.typography.titleLarge
+                onBackToNow = backToNow,
+                onOpenSettings = onOpenSettings,
+                onAdd = { onAction(TodayAction.OnAddClicked) },
             )
-            if (locationFormatPreference == LocationFormatPreference.PlaceWithGMT || locationFormatPreference == LocationFormatPreference.PersonWithGMT) {
-                val gmtOffset = adjustedTime.toInstant(location.zone).offsetIn(location.zone).toString()
-                Text(
-                    text = "GMT $gmtOffset",
-                    style = MaterialTheme.typography.labelLarge,
-                )
+        }
+        TodayUnderRuler(state, colors, bottom, backToNow)
+    }
+
+@Composable
+private fun Today.Header(width: Dp, lineEndsBefore: Dp = 0.dp) = TodayHeader(
+    state = state,
+    colors = colors,
+    typedTime = typedTime,
+    width = width,
+    goTo = ruler::jumpTo,
+    lineEndsBefore = lineEndsBefore,
+)
+
+@Composable
+private fun Today.PeopleOrFirstOpen(bottom: BottomLayout, modifier: Modifier = Modifier) =
+    Box(modifier.fillMaxSize().padding(bottom = 8.dp)) {
+        if (state.people.isEmpty()) {
+            FirstOpen(colors, onAdd = { onAction(TodayAction.OnAddClicked) })
+        } else {
+            TodayPeople(state.people, colors, onClick = { onAction(TodayAction.OnPersonClicked(it)) })
+            if (state.showsHint && !bottom.isHintBeside) {
+                WideHint(colors, Modifier.align(Alignment.BottomStart).padding(start = Edge, bottom = 18.dp))
             }
         }
-        Text(
-            text = dateMonthTime,
-            style = MaterialTheme.typography.bodyLarge
-        )
-
-        Text(
-            text = hourMinuteTime,
-            style = MaterialTheme.typography.displayMedium
-        )
     }
+
+@Composable
+private fun Today.Ruler(modifier: Modifier) {
+    val focusManager = LocalFocusManager.current
+    TimeRuler(
+        state = ruler,
+        now = state.now,
+        shared = state.shared,
+        zone = state.zone,
+        is24Hour = state.is24Hour,
+        colors = { colors.palette },
+        modifier = modifier.padding(top = 4.dp, bottom = 24.dp).width(TimeRulerWidth).fillMaxHeight(),
+        onPress = {
+            typedTime.discard()
+            focusManager.clearFocus()
+        },
+    )
 }

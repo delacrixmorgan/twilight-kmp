@@ -1,20 +1,13 @@
 package nav
 
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavHostController
-import androidx.navigation.compose.ComposeNavigator
-import androidx.navigation.compose.composable
-import androidx.navigation.createGraph
-import data.locationform.LocationFormRepository
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.navigation3.runtime.NavBackStack
 import data.locationform.model.NewLocationData
+import fakes.FakeLocationForm
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -27,23 +20,18 @@ import kotlin.time.Duration.Companion.milliseconds
 class BrowserHistoryTest {
 
     private val form = FakeLocationForm()
-    private val navController = NavHostController().apply {
-        navigatorProvider.addNavigator(ComposeNavigator())
-        graph = createGraph(startDestination = Routes.Dashboard) {
-            composable<Routes.Dashboard> {}
-            composable<Routes.AppInfo> {}
-            composable<Routes.FormSelectZone> {}
-            composable<Routes.FormSetupName> {}
-            composable<Routes.FormSummary> {}
-        }
-    }
+    private val backStack: BackStack = NavBackStack(Routes.Today)
 
     @Test
     fun `Given each screen When opened in the app Then the URL follows`() = openedAt("") {
-        assertShows(Routes.Dashboard, "")
-        navController.navigate(Routes.AppInfo)
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Settings)
+        assertShows(Routes.Settings, "#settings")
+        backStack.open(Routes.AppInfo)
         assertShows(Routes.AppInfo, "#app-info")
-        navController.popBackStack()
+        backStack.goBack()
+        assertShows(Routes.Settings, "#settings")
+        backStack.goBack()
         fillInForm()
     }
 
@@ -54,7 +42,7 @@ class BrowserHistoryTest {
         window.history.back()
         assertShows(Routes.FormSetupName, "#location/name")
         window.history.go(-2)
-        assertShows(Routes.Dashboard, "")
+        assertShows(Routes.Today, "")
         window.history.go(3)
         assertShows(Routes.FormSummary, "#location/summary")
     }
@@ -64,7 +52,7 @@ class BrowserHistoryTest {
         fillInForm()
         val length = window.history.length
 
-        navController.navigateUp()
+        backStack.goBack()
         assertShows(Routes.FormSetupName, "#location/name")
         assertEquals(length, window.history.length)
 
@@ -76,17 +64,17 @@ class BrowserHistoryTest {
     fun `Given a saved location When pressing Back Then the form does not reopen`() = openedAt("") {
         fillInForm()
         save()
-        assertShows(Routes.Dashboard, "")
+        assertShows(Routes.Today, "")
 
         window.history.back()
-        assertShows(Routes.Dashboard, PAGE_BEFORE)
+        assertShows(Routes.Today, PAGE_BEFORE)
     }
 
     @Test
     fun `Given a saved location When pressing Forward Then an empty form opens at its first step`() = openedAt("") {
         fillInForm()
         save()
-        assertShows(Routes.Dashboard, "")
+        assertShows(Routes.Today, "")
 
         window.history.go(3)
         assertShows(Routes.FormSelectZone, "#location/zone")
@@ -97,7 +85,7 @@ class BrowserHistoryTest {
         openedAt("#location/summary") {
             assertShows(Routes.FormSelectZone, "#location/zone")
             window.history.back()
-            assertShows(Routes.Dashboard, "")
+            assertShows(Routes.Today, "")
         }
 
     @Test
@@ -107,8 +95,22 @@ class BrowserHistoryTest {
         }
 
     @Test
-    fun `Given an unknown link When opened Then the dashboard shows`() = openedAt("#nowhere") {
-        assertShows(Routes.Dashboard, "")
+    fun `Given a link to App info When going back Then Settings shows and then Today`() = openedAt("#app-info") {
+        assertShows(Routes.AppInfo, "#app-info")
+        assertEquals(listOf(Routes.Today, Routes.Settings, Routes.AppInfo), backStack.toList())
+        window.history.back()
+        assertShows(Routes.Settings, "#settings")
+        window.history.back()
+        assertShows(Routes.Today, "")
+    }
+
+    @Test
+    fun `Given a refresh in Settings When reopened Then it still shows`() =
+        openedAt("#settings", refreshed = true) { assertShows(Routes.Settings, "#settings") }
+
+    @Test
+    fun `Given an unknown link When opened Then Today shows`() = openedAt("#nowhere") {
+        assertShows(Routes.Today, "")
     }
 
     @Test
@@ -120,31 +122,30 @@ class BrowserHistoryTest {
         }
 
     private suspend fun fillInForm() {
-        assertShows(Routes.Dashboard, "")
-        navController.navigate(Routes.FormSelectZone)
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.FormSelectZone)
         assertShows(Routes.FormSelectZone, "#location/zone")
         form.saveZoneId("Asia/Tokyo")
-        navController.navigate(Routes.FormSetupName)
+        backStack.open(Routes.FormSetupName)
         assertShows(Routes.FormSetupName, "#location/name")
         form.saveName("Simba")
-        navController.navigate(Routes.FormSummary)
+        backStack.open(Routes.FormSummary)
         assertShows(Routes.FormSummary, "#location/summary")
     }
 
     private suspend fun save() {
         form.clear()
-        navController.popBackStack(Routes.Dashboard, inclusive = false)
+        backStack.goBackToToday()
     }
 
     private suspend fun assertShows(route: Routes, fragment: String) {
-        fun isShown() = navController.currentDestination?.hasRoute(route::class) == true &&
-                window.location.hash == fragment
+        fun isShown() = backStack.last() == route && window.location.hash == fragment
         withTimeoutOrNull(1000.milliseconds) { while (!isShown()) delay(10.milliseconds) }
         delay(50.milliseconds) // It has to stay there: a late event could still move it on.
         assertTrue(
             isShown(),
             "Expected $route at '$fragment', " +
-                    "but was ${navController.currentDestination?.route} at '${window.location.hash}'"
+                    "but was ${backStack.last()} at '${window.location.hash}'"
         )
     }
 
@@ -160,35 +161,19 @@ class BrowserHistoryTest {
             val page = window.location.pathname + window.location.search
             window.history.pushState(null, "", page + PAGE_BEFORE)
             window.history.pushState(if (refreshed) "twilight".toJsString() else null, "", page + fragment)
-            val binding = launch { navController.bindToBrowserHistory(form) }
+            // Compose does this on every frame in the app: without it nobody hears that the back stack changed.
+            val changes = Snapshot.registerGlobalWriteObserver { launch { Snapshot.sendApplyNotifications() } }
+            val binding = launch { backStack.bindToBrowserHistory(form) }
             try {
                 block()
             } finally {
                 binding.cancelAndJoin()
+                changes.dispose()
             }
         }
     }
 
     private companion object {
         const val PAGE_BEFORE = "#page-before"
-    }
-}
-
-private class FakeLocationForm : LocationFormRepository {
-    val location = MutableStateFlow(NewLocationData())
-
-    override suspend fun saveID(value: String) = location.update { it.copy(id = value) }
-    override suspend fun saveName(value: String) = location.update { it.copy(label = value) }
-    override suspend fun saveRegionName(value: String) = location.update { it.copy(regionName = value) }
-    override suspend fun saveZoneId(value: String) = location.update { it.copy(zoneId = value) }
-
-    override fun getID(): Flow<String?> = location.map { it.id }
-    override fun getName(): Flow<String?> = location.map { it.label }
-    override fun getRegionName(): Flow<String?> = location.map { it.regionName }
-    override fun getZoneId(): Flow<String?> = location.map { it.zoneId }
-    override fun observeLocation(): Flow<NewLocationData> = location
-
-    override suspend fun clear() {
-        location.value = NewLocationData()
     }
 }

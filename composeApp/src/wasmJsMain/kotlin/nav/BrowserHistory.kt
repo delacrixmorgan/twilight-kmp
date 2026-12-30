@@ -1,8 +1,6 @@
 package nav
 
-import androidx.navigation.NavHostController
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.compose.runtime.snapshotFlow
 import data.locationform.LocationFormRepository
 import kotlinx.browser.window
 import kotlinx.coroutines.channels.awaitClose
@@ -12,22 +10,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.w3c.dom.events.Event
 
-/** Every screen of the root NavHost, with its URL and the screen that Back leads to. */
+/** Every screen, with its URL and the screen that Back leads to. */
 private enum class Page(val fragment: String, val route: Routes, val parent: Page?) {
-    Dashboard("", Routes.Dashboard, null),
-    AppInfo("#app-info", Routes.AppInfo, Dashboard),
-    SelectZone("#location/zone", Routes.FormSelectZone, Dashboard),
+    Today("", Routes.Today, null),
+    Settings("#settings", Routes.Settings, Today),
+    AppInfo("#app-info", Routes.AppInfo, Settings),
+    SelectZone("#location/zone", Routes.FormSelectZone, Today),
     SetupName("#location/name", Routes.FormSetupName, SelectZone),
     Summary("#location/summary", Routes.FormSummary, SetupName);
 
-    /** From the dashboard down to this page, which is also the back stack when it's showing. */
+    /** From Today down to this page, which is also the back stack when it's showing. */
     val path: List<Page> get() = parent?.path.orEmpty() + this
 
     companion object {
-        fun fromUrl(): Page = entries.firstOrNull { it.fragment == window.location.hash } ?: Dashboard
+        fun fromUrl(): Page = entries.firstOrNull { it.fragment == window.location.hash } ?: Today
 
-        fun from(destination: NavDestination?): Page? =
-            entries.firstOrNull { destination?.hasRoute(it.route::class) == true }
+        fun from(route: Routes): Page = entries.first { it.route == route }
     }
 }
 
@@ -35,23 +33,22 @@ private enum class Page(val fragment: String, val route: Routes, val parent: Pag
  * Keeps the browser history and the back stack in step, so that the browser's Back button, the
  * address bar and a page refresh work.
  *
- * Not navigation-runtime's bindToBrowserNavigation(): that adds a history entry when the app goes
- * back too, so after saving a location the Back button would reopen its already submitted form.
+ * When the app goes back, so does the browser, instead of getting a new history entry. Otherwise the
+ * Back button would reopen a form that has already been saved.
  */
-suspend fun NavHostController.bindToBrowserHistory(form: LocationFormRepository) = coroutineScope {
-    val navController = this@bindToBrowserHistory
+suspend fun BackStack.bindToBrowserHistory(form: LocationFormRepository) = coroutineScope {
+    val backStack = this@bindToBrowserHistory
     val requestedPage = Page.fromUrl()
 
     // The state marks the entries that are ours, which also survive a refresh. Without it the app
     // was opened by its URL, so there's no history behind this page yet.
     var browserPage = requestedPage
     if (window.history.state == null) {
-        window.history.replaceState(HISTORY_STATE, "", Page.Dashboard.url())
-        browserPage = Page.Dashboard
+        window.history.replaceState(HISTORY_STATE, "", Page.Today.url())
+        browserPage = Page.Today
     }
 
-    fun syncBrowser() {
-        val page = Page.from(navController.currentDestination) ?: return
+    fun syncBrowser(page: Page) {
         if (page == browserPage) return
         if (page in browserPage.path) {
             window.history.go(page.path.size - browserPage.path.size)
@@ -64,28 +61,24 @@ suspend fun NavHostController.bindToBrowserHistory(form: LocationFormRepository)
     }
 
     launch {
-        navController.show(form.firstIncompletePage(requestedPage))
-        navController.currentBackStackEntryFlow.collect { syncBrowser() }
+        backStack.show(form.firstIncompletePage(requestedPage).routes)
+        snapshotFlow { Page.from(backStack.last()) }.collect { syncBrowser(it) }
     }
     launch {
         popStateEvents().collect {
             browserPage = Page.fromUrl()
-            navController.show(form.firstIncompletePage(browserPage))
-            syncBrowser()
+            val page = form.firstIncompletePage(browserPage)
+            backStack.show(page.routes)
+            syncBrowser(page)
         }
     }
 }
 
 private val HISTORY_STATE = "twilight".toJsString()
 
-private fun Page.url() = window.location.pathname + window.location.search + fragment
+private val Page.routes get() = path.map { it.route }
 
-private fun NavHostController.show(page: Page) {
-    val currentPath = Page.from(currentDestination)?.path.orEmpty()
-    val sharedPath = page.path.intersect(currentPath.toSet())
-    sharedPath.lastOrNull()?.let { popBackStack(it.route, inclusive = false) }
-    (page.path - sharedPath).forEach { navigate(it.route) }
-}
+private fun Page.url() = window.location.pathname + window.location.search + fragment
 
 /** The later form steps can't be shown without the answers of the earlier ones. */
 private suspend fun LocationFormRepository.firstIncompletePage(page: Page): Page {

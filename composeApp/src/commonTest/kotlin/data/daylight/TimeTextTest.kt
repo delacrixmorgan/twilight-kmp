@@ -1,5 +1,6 @@
 package data.daylight
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
@@ -100,4 +101,23 @@ class TimeTextTest {
         assertEquals(at("2026-12-30T00:15"), momentAt(LocalTime(0, 15), shown, kualaLumpur))
         assertEquals(at("2026-12-30T15:10"), momentAt(LocalTime(15, 10), shown, kualaLumpur))
     }
+
+    @Test
+    fun `Given a typed time When going there Then it is on the day being shown`() {
+        val shown = at("2026-12-30T01:00")
+        assertEquals(at("2026-12-30T15:10"), typedMoment("1510", null, shown, kualaLumpur))
+        assertEquals(at("2026-12-30T15:10"), typedMoment("3.10", HalfOfDay.Pm, shown, kualaLumpur))
+        assertEquals(null, typedMoment("24:00", null, shown, kualaLumpur))
+    }
+
+    @Test
+    fun `Given either half of the day When switching Then it stays on the same day`() {
+        assertEquals(at("2026-12-29T01:05"), otherHalf(now, kualaLumpur))
+        assertEquals(now, otherHalf(at("2026-12-29T01:05"), kualaLumpur))
+        assertEquals(at("2026-12-29T12:00"), otherHalf(at("2026-12-29T00:00"), kualaLumpur))
+    }
+
+    @Test
+    fun `Given a date When written short Then it has its weekday and month`() =
+        assertEquals("Wed 30 Dec", LocalDate(2026, 12, 30).shortText())
 }

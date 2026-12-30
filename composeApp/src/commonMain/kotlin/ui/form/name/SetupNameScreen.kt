@@ -26,6 +26,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.input.ImeAction
@@ -40,8 +41,16 @@ import ui.theme.DefaultColors
 @Composable
 fun SetupNameScreen(
     state: SetupNameUiState,
-    onAction: (SetupNameAction) -> Unit
+    onAction: (SetupNameAction) -> Unit,
+    onSaved: () -> Unit,
+    onBack: () -> Unit,
 ) {
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
+            onAction(SetupNameAction.OnLeft)
+            onSaved()
+        }
+    }
     val scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     ClearFocusOnKeyboardHidden()
     Scaffold(
@@ -56,7 +65,7 @@ fun SetupNameScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 },
-                navigationIcon = { NavigationBackIcon { onAction(SetupNameAction.OnBackClicked) } },
+                navigationIcon = { NavigationBackIcon(onClick = onBack) },
             )
         },
         bottomBar = {

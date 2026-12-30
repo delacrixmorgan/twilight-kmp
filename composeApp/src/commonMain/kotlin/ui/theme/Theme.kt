@@ -19,17 +19,19 @@ import kotlin.time.Clock
 
 val LocalTwilightColors = compositionLocalOf<TwilightColors> { error("Wrap this in AppTheme") }
 
+@Composable
+fun ThemePreference.isDark(): Boolean = when (this) {
+    ThemePreference.System -> isSystemInDarkTheme()
+    ThemePreference.Light -> false
+    ThemePreference.Dark -> true
+}
+
 /** The colours for the time it is now, on your own day. */
 @Composable
-fun rememberTwilightColors(theme: ThemePreference = ThemePreference.Default): TwilightColors {
+fun rememberTwilightColors(isDark: Boolean = ThemePreference.Default.isDark()): TwilightColors {
     val now by remember { currentMinutes() }.collectAsStateWithLifecycle(remember { Clock.System.now() })
     val time = now.toLocalDateTime(TimeZone.currentSystemDefault()).time
     val minuteOfDay = time.hour * 60 + time.minute
-    val isDark = when (theme) {
-        ThemePreference.System -> isSystemInDarkTheme()
-        ThemePreference.Light -> false
-        ThemePreference.Dark -> true
-    }
     return remember(minuteOfDay, isDark) {
         if (isDark) darkColors(minuteOfDay) else lightColors(marigold(minuteOfDay))
     }

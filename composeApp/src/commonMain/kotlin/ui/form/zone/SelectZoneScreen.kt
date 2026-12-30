@@ -56,16 +56,24 @@ import ui.theme.DefaultColors
 @Composable
 fun SelectZoneScreen(
     state: SelectZoneUiState,
-    onAction: (SelectZoneAction) -> Unit
+    onAction: (SelectZoneAction) -> Unit,
+    onSaved: () -> Unit,
+    onBack: () -> Unit,
 ) {
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
+            onAction(SelectZoneAction.OnLeft)
+            onSaved()
+        }
+    }
     val scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             if (state.searchMode) {
-                SearchAppBar(state, onAction)
+                SearchAppBar(state, onAction, onBack)
             } else {
-                AppBar(scrollBehavior, state, onAction)
+                AppBar(scrollBehavior, state, onAction, onBack)
             }
         },
     ) { innerPadding ->
@@ -140,7 +148,8 @@ private fun LoadedSelectZoneScreen(
 private fun AppBar(
     scrollBehavior: TopAppBarScrollBehavior,
     state: SelectZoneUiState,
-    onAction: (SelectZoneAction) -> Unit
+    onAction: (SelectZoneAction) -> Unit,
+    onBack: () -> Unit,
 ) {
     MediumTopAppBar(
         colors = DefaultColors.appBarColors(),
@@ -151,7 +160,7 @@ private fun AppBar(
                 maxLines = 1
             )
         },
-        navigationIcon = { NavigationBackIcon { onAction(SelectZoneAction.OnBackClicked) } },
+        navigationIcon = { NavigationBackIcon(onClick = onBack) },
         actions = {
             IconButton(
                 imageVector = Icons.Rounded.Search,
@@ -167,7 +176,8 @@ private fun AppBar(
 @Composable
 private fun SearchAppBar(
     state: SelectZoneUiState,
-    onAction: (SelectZoneAction) -> Unit
+    onAction: (SelectZoneAction) -> Unit,
+    onBack: () -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     TopAppBar(
@@ -193,7 +203,7 @@ private fun SearchAppBar(
         },
         navigationIcon = {
             if (state.query.isNotBlank()) {
-                NavigationBackIcon { onAction(SelectZoneAction.OnBackClicked) }
+                NavigationBackIcon(onClick = onBack)
             } else {
                 IconButton(
                     imageVector = Icons.Rounded.Close,

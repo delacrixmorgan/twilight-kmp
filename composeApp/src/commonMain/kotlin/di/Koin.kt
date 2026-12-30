@@ -1,6 +1,7 @@
 package di
 
 import com.delacrixmorgan.twilight.TwilightDatabase
+import data.daylight.AppPresence
 import data.kairos.KairosRepository
 import data.locationform.LocationFormRepository
 import data.locationform.LocationFormRepositoryImpl
@@ -31,11 +32,9 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
     }
 
 fun viewModelModule() = module {
-    // Dashboard
-    viewModel { TodayViewModel(get(), get(), get(), get(), get()) }
+    viewModel { TodayViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get()) }
     viewModel { AppInfoViewModel() }
-    // Form
     viewModel { SetupNameViewModel(get(), get()) }
     viewModel { SelectZoneViewModel(get(), get()) }
     viewModel { SummaryViewModel(get(), get()) }
@@ -46,6 +45,7 @@ fun serviceModule() = module {
 }
 
 fun repositoryModule() = module {
+    single { AppPresence() }
     single<KairosRepository> { KairosRepository() }
     single<PreferencesRepository> { PreferencesRepositoryImpl() }
     single<LocationFormRepository> { LocationFormRepositoryImpl() }

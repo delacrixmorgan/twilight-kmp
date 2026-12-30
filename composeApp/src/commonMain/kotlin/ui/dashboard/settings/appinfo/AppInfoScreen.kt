@@ -39,13 +39,14 @@ import ui.theme.TwilightModifiers
 fun AppInfoScreen(
     effects: Flow<NavEffect>,
     onAction: (AppInfoAction) -> Unit,
+    onBack: () -> Unit,
 ) {
     NavEffectHandler(effects)
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("App Info", style = AppTypography.headlineMedium) },
-                navigationIcon = { NavigationBackIcon(tint = MaterialTheme.colorScheme.onSurface) { onAction(AppInfoAction.GoBack) } },
+                navigationIcon = { NavigationBackIcon(tint = MaterialTheme.colorScheme.onSurface, onClick = onBack) },
             )
         },
     ) { innerPadding ->
@@ -121,6 +122,6 @@ private fun SourceCode(onClick: () -> Unit) {
 @Composable
 private fun AppInfoScreenPreview() {
     AppTheme {
-        AppInfoScreen(effects = emptyFlow(), onAction = {})
+        AppInfoScreen(effects = emptyFlow(), onAction = {}, onBack = {})
     }
 }

@@ -2,7 +2,6 @@ package ui.dashboard.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.NavHostController
 import data.preferences.DeviceClock
 import data.preferences.PreferencesRepository
 import data.preferences.model.DateFormatPreference
@@ -17,14 +16,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nav.EffectEmitter
 import nav.NavEffect
-import nav.Routes
-import org.koin.core.component.KoinComponent
 import rateUsStoreLink
 
 class SettingsViewModel(
     private val preferences: PreferencesRepository,
     private val deviceClock: DeviceClock,
-) : ViewModel(), KoinComponent {
+) : ViewModel() {
     private var _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
@@ -45,7 +42,7 @@ class SettingsViewModel(
         }
     }
 
-    fun onAction(navHostController: NavHostController, action: SettingsAction) {
+    fun onAction(action: SettingsAction) {
         when (action) {
             is SettingsAction.ToggleThemeVisibility -> {
                 _state.update { it.copy(showTheme = action.show) }
@@ -55,9 +52,6 @@ class SettingsViewModel(
             }
             is SettingsAction.ToggleLocationFormatVisibility -> {
                 _state.update { it.copy(showLocationFormat = action.show) }
-            }
-            is SettingsAction.OpenAppInfo -> {
-                navHostController.navigate(Routes.AppInfo)
             }
             is SettingsAction.OpenPrivacyPolicy -> {
                 emitter.send(NavEffect.OpenUri("https://github.com/delacrixmorgan/twilight-kmp/blob/main/PRIVACY_POLICY.md"))
@@ -100,7 +94,6 @@ sealed interface SettingsAction {
     data class ToggleDateFormatVisibility(val show: Boolean) : SettingsAction
     data class ToggleLocationFormatVisibility(val show: Boolean) : SettingsAction
 
-    data object OpenAppInfo : SettingsAction
     data object OpenPrivacyPolicy : SettingsAction
     data object OpenSendFeedback : SettingsAction
     data object OpenRateUs : SettingsAction

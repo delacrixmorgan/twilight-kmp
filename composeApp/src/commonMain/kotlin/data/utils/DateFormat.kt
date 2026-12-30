@@ -1,8 +1,6 @@
 package data.utils
 
 import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.format.DayOfWeekNames
-import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.char
 
 object DateFormat {
@@ -23,14 +21,4 @@ object DateFormat {
     }
 
     fun hourMinute(is24Hour: Boolean) = if (is24Hour) twentyFourHour else twelveHour
-
-    // Thursday, 24 July
-    val dayOfWeekDayMonth = LocalDateTime.Format {
-        dayOfWeek(DayOfWeekNames.ENGLISH_FULL)
-        char(',')
-        char(' ')
-        day()
-        char(' ')
-        monthName(MonthNames.ENGLISH_FULL)
-    }
 }

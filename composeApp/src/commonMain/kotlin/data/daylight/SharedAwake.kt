@@ -6,16 +6,17 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
-/** How far the ruler goes back and ahead, plus a day ahead to look for the next stretch in. */
-private val LookBack = 1.days
-private val LookAhead = 3.days
+/** How far the ruler goes back and ahead. */
+val RulerBack = 1.days
+val RulerAhead = 2.days
 
 private val NextWithin = 1.days
 private val LandAfter = 1.hours
-private val QuarterHour = 15.minutes
+internal val QuarterHour = 15.minutes
 
 /**
- * The stretches when everyone in [schedules] is awake, from a day before [now] to three days after.
+ * The stretches when everyone in [schedules] is awake, from a day before [now] to three days after:
+ * the ruler's range, plus a day to look for the next stretch in.
  * Include your own schedule, because you always count.
  *
  * Work this out when people, hours or the choice change, and again as [now] moves on. While the ruler
@@ -23,7 +24,7 @@ private val QuarterHour = 15.minutes
  */
 fun sharedAwake(schedules: List<Schedule>, now: Instant): List<Stretch> =
     schedules
-        .map { it.awakeStretches(from = now - LookBack, until = now + LookAhead) }
+        .map { it.awakeStretches(from = now - RulerBack, until = now + RulerAhead + NextWithin) }
         .reduceOrNull(::overlaps)
         .orEmpty()
 
@@ -68,7 +69,7 @@ private fun Stretch.landing(): Instant {
 }
 
 /** Every zone in use today is a whole number of quarter hours from UTC, so this fits all of them. */
-private fun Instant.nearest(step: Duration): Instant {
+internal fun Instant.nearest(step: Duration): Instant {
     val before = startOf(step)
     return if (this - before > step / 2) before + step else before
 }

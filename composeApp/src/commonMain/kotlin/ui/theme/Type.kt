@@ -8,6 +8,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -19,6 +20,9 @@ import twilight.composeapp.generated.resources.red_hat_display_semibold
 
 private const val TABULAR_DIGITS = "tnum"
 private const val LARGEST_GROWN_SIZE = 40f
+
+/** Red Hat Display's own, in em. */
+private const val FONT_LINE_HEIGHT = 1.323
 
 private val redHatDisplay: FontFamily
     @Composable get() = FontFamily(
@@ -32,6 +36,7 @@ private val redHatDisplay: FontFamily
  *
  * @param size at the system's normal text size; larger settings follow [grownSize]
  * @param letterSpacing in em, as is [lineHeight]
+ * @param growsTo where it stops growing with the system's setting, if that's before 40: 1.5 is 150%
  */
 @Composable
 fun twilightTextStyle(
@@ -39,13 +44,21 @@ fun twilightTextStyle(
     weight: FontWeight = FontWeight.Normal,
     letterSpacing: Double = 0.0,
     lineHeight: Double = 1.2,
+    growsTo: Float = Float.POSITIVE_INFINITY,
 ): TextStyle = TextStyle(
     fontFamily = redHatDisplay,
     fontWeight = weight,
-    fontSize = with(LocalDensity.current) { grownSize(size.toFloat(), size.sp.toDp().value).dp.toSp() },
+    fontSize = with(LocalDensity.current) { grownSize(size.toFloat(), size.sp.toDp().value, growsTo).dp.toSp() },
     fontFeatureSettings = TABULAR_DIGITS,
     letterSpacing = letterSpacing.em,
     lineHeight = lineHeight.em,
+    // Every line exactly as tall as asked, the first and last too, so things can be placed by it.
+    // Trimming is what makes a line shorter than the font's own, but it would also shorten a taller one.
+    lineHeightStyle = LineHeightStyle(
+        alignment = LineHeightStyle.Alignment.Center,
+        trim = if (lineHeight < FONT_LINE_HEIGHT) LineHeightStyle.Trim.Both else LineHeightStyle.Trim.None,
+        mode = LineHeightStyle.Mode.Tight,
+    ),
 )
 
 /**
@@ -54,8 +67,8 @@ fun twilightTextStyle(
  *
  * @param systemSize what the system would make of [size]
  */
-internal fun grownSize(size: Float, systemSize: Float): Float =
-    if (size >= LARGEST_GROWN_SIZE) size else systemSize.coerceAtMost(LARGEST_GROWN_SIZE)
+internal fun grownSize(size: Float, systemSize: Float, growsTo: Float = Float.POSITIVE_INFINITY): Float =
+    if (size >= LARGEST_GROWN_SIZE) size else systemSize.coerceAtMost(minOf(LARGEST_GROWN_SIZE, size * growsTo))
 
 /** Material's own sizes, for the components and screens that still use them. */
 val AppTypography: Typography

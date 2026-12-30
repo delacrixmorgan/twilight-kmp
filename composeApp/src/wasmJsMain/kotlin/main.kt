@@ -29,7 +29,7 @@ fun main() {
 
     ComposeViewport(document.body!!) {
         if (fontsReady()) {
-            App(onNavHostReady = { it.bindToBrowserHistory(form) })
+            App(onBackStackReady = { it.bindToBrowserHistory(form) })
             // The loading screen is plain HTML in index.html, so it shows while this code downloads.
             LaunchedEffect(Unit) { document.getElementById("loading")?.remove() }
         }

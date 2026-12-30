@@ -2,7 +2,6 @@ package ui.form.zone
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.NavHostController
 import data.kairos.KairosRepository
 import data.kairos.model.Zone
 import data.locationform.LocationFormRepository
@@ -12,13 +11,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import nav.Routes
-import org.koin.core.component.KoinComponent
 
 class SelectZoneViewModel(
     private val store: LocationFormRepository,
     private val kairosRepository: KairosRepository
-) : ViewModel(), KoinComponent {
+) : ViewModel() {
     companion object {
         private val popularZones = listOf(
             "Asia/Kuala_Lumpur",
@@ -63,7 +60,7 @@ class SelectZoneViewModel(
         }
     }
 
-    fun onAction(navHostController: NavHostController, action: SelectZoneAction) {
+    fun onAction(action: SelectZoneAction) {
         when (action) {
             is SelectZoneAction.OnSearchModeUpdated -> {
                 _state.update { it.copy(searchMode = action.searchMode) }
@@ -94,12 +91,11 @@ class SelectZoneViewModel(
                     val selectedZone = state.value.selectedZone
                     if (selectedZone != null) {
                         store.saveZoneId(selectedZone.zoneIdString)
-                        onAction(navHostController, SelectZoneAction.OpenSetupName)
+                        _state.update { it.copy(isSaved = true) }
                     }
                 }
             }
-            SelectZoneAction.OpenSetupName -> navHostController.navigate(Routes.FormSetupName)
-            SelectZoneAction.OnBackClicked -> navHostController.navigateUp()
+            SelectZoneAction.OnLeft -> _state.update { it.copy(isSaved = false) }
         }
     }
 }
@@ -111,7 +107,8 @@ data class SelectZoneUiState(
     val zones: List<Zone> = listOf(),
     val isEditMode: Boolean = false,
     val selectedZone: Zone? = null,
-    val continueButtonEnabled: Boolean = false
+    val continueButtonEnabled: Boolean = false,
+    val isSaved: Boolean = false,
 )
 
 sealed interface SelectZoneAction {
@@ -119,6 +116,7 @@ sealed interface SelectZoneAction {
     data class OnQueryUpdated(val query: String) : SelectZoneAction
     data class OnZoneSelected(val zone: Zone) : SelectZoneAction
     data object OnContinueClicked : SelectZoneAction
-    data object OpenSetupName : SelectZoneAction
-    data object OnBackClicked : SelectZoneAction
+
+    /** The next step has opened, so coming back here shouldn't open it again. */
+    data object OnLeft : SelectZoneAction
 }

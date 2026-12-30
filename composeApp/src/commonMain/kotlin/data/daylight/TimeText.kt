@@ -1,11 +1,13 @@
 package data.daylight
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.format.DayOfWeekNames
+import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -46,6 +48,10 @@ internal fun formatRange(start: LocalDateTime, end: LocalDateTime, is24Hour: Boo
 
 /** "Tue" */
 fun DayOfWeek.shortName(): String = DayOfWeekNames.ENGLISH_ABBREVIATED.names[ordinal]
+
+/** "Wed 30 Dec" */
+fun LocalDate.shortText(): String =
+    "${dayOfWeek.shortName()} $day ${MonthNames.ENGLISH_ABBREVIATED.names[month.ordinal]}"
 
 /** The distance from now: "Now", "+6 h 25 min", "−45 min", and without minutes from a day: "+1 day 6 h". */
 fun formatSpan(fromNow: Duration): String {
@@ -100,3 +106,13 @@ fun parseTime(text: String, half: HalfOfDay? = null): LocalTime? {
 /** The moment it's [time] on the day that [shown] falls on in [zone]. */
 fun momentAt(time: LocalTime, shown: Instant, zone: TimeZone): Instant =
     shown.toLocalDateTime(zone).date.atTime(time).toInstant(zone)
+
+/** Where [text], typed as your own time, goes: on the day being [shown]. Null if it isn't a time. */
+fun typedMoment(text: String, half: HalfOfDay?, shown: Instant, zone: TimeZone): Instant? =
+    parseTime(text, half)?.let { momentAt(it, shown, zone) }
+
+/** The same time in the other half of the day being [shown]: 3:10 am becomes 3:10 pm. */
+fun otherHalf(shown: Instant, zone: TimeZone): Instant {
+    val time = shown.toLocalDateTime(zone).time
+    return momentAt(LocalTime((time.hour + 12) % 24, time.minute), shown, zone)
+}

@@ -19,6 +19,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,8 +33,15 @@ import ui.theme.DefaultColors
 @Composable
 fun SummaryScreen(
     state: SummaryUiState,
-    onAction: (SummaryAction) -> Unit
+    onAction: (SummaryAction) -> Unit,
+    onSaved: () -> Unit,
+    onBack: () -> Unit,
 ) {
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) {
+            onSaved()
+        }
+    }
     val scrollBehavior: TopAppBarScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -47,7 +55,7 @@ fun SummaryScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                 },
-                navigationIcon = { NavigationBackIcon { onAction(SummaryAction.OnBackClicked) } },
+                navigationIcon = { NavigationBackIcon(onClick = onBack) },
             )
         },
         bottomBar = {

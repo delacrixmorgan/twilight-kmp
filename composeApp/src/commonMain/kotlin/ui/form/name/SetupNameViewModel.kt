@@ -2,7 +2,6 @@ package ui.form.name
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.navigation.NavHostController
 import data.kairos.KairosRepository
 import data.locationform.LocationFormRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,13 +10,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import nav.Routes
-import org.koin.core.component.KoinComponent
 
 class SetupNameViewModel(
     private val store: LocationFormRepository,
     private val kairosRepository: KairosRepository
-) : ViewModel(), KoinComponent {
+) : ViewModel() {
 
     private var _state = MutableStateFlow(SetupNameUiState())
     val state: StateFlow<SetupNameUiState> = _state.asStateFlow()
@@ -41,7 +38,7 @@ class SetupNameViewModel(
         return kairosRepository.search(requireNotNull(store.getZoneId().first()))?.city
     }
 
-    fun onAction(navHostController: NavHostController, action: SetupNameAction) {
+    fun onAction(action: SetupNameAction) {
         when (action) {
             is SetupNameAction.OnLocationNameUpdated -> {
                 _state.update {
@@ -58,11 +55,10 @@ class SetupNameViewModel(
                 viewModelScope.launch {
                     store.saveName(state.value.locationName.trimEnd())
                     store.saveRegionName(state.value.regionName.ifBlank { getFallbackRegionName() ?: "" })
-                    onAction(navHostController, SetupNameAction.OpenSummary)
+                    _state.update { it.copy(isSaved = true) }
                 }
             }
-            SetupNameAction.OpenSummary -> navHostController.navigate(Routes.FormSummary)
-            SetupNameAction.OnBackClicked -> navHostController.navigateUp()
+            SetupNameAction.OnLeft -> _state.update { it.copy(isSaved = false) }
         }
     }
 }
@@ -71,13 +67,15 @@ data class SetupNameUiState(
     var locationName: String = "",
     val regionName: String = "",
     val isEditMode: Boolean = false,
-    val continueButtonEnabled: Boolean = false
+    val continueButtonEnabled: Boolean = false,
+    val isSaved: Boolean = false,
 )
 
 sealed interface SetupNameAction {
     data class OnLocationNameUpdated(val name: String) : SetupNameAction
     data class OnRegionNameUpdated(val name: String) : SetupNameAction
     data object OnContinueClicked : SetupNameAction
-    data object OpenSummary : SetupNameAction
-    data object OnBackClicked : SetupNameAction
+
+    /** The next step has opened, so coming back here shouldn't open it again. */
+    data object OnLeft : SetupNameAction
 }

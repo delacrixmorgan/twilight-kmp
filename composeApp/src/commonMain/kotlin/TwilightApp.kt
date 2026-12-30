@@ -1,8 +1,16 @@
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavHostController
+import nav.BackStack
 import nav.TwilightNavHost
 
 @Composable
-fun TwilightApp(onNavHostReady: suspend (NavHostController) -> Unit = {}) {
-    TwilightNavHost(onNavHostReady = onNavHostReady)
+fun TwilightApp(
+    isDark: Boolean,
+    onDarkBarIconsChange: (Boolean) -> Unit,
+    onBackStackReady: suspend (BackStack) -> Unit = {},
+) {
+    TwilightNavHost(
+        isDark = isDark,
+        onDarkBarIconsChange = onDarkBarIconsChange,
+        onBackStackReady = onBackStackReady,
+    )
 }
