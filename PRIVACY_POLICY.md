@@ -25,14 +25,27 @@ The app does use third party services that may collect information used to ident
 Link to privacy policy of third party service providers used by the app
 
 * [Google Play Services](https://www.google.com/policies/privacy/)
-* [Firebase Analytics](https://firebase.google.com/policies/analytics)
+* [Firebase Crashlytics](https://firebase.google.com/support/privacy), which sends me a report when the
+  app crashes. Twilight doesn't add your people or your settings to it.
+
+**What You Add**
+
+The people you add, with their names, cities and awake hours, your own awake hours, your settings, and
+who you choose under "Who's it for?" or for a widget, are kept on your device. None of it is sent to me.
+
+* **Backups.** If your phone backs up its apps to your Google or Apple account, or you move to a new
+  phone, Twilight's data can be included. That copy is between you and Google or Apple; I can't see it.
+* **Sharing.** A picture or text made with "Share this time" goes only to the app or person you send it
+  to. It shows the time, your city, and the names, cities and times of the people you chose. Nobody else
+  is on it.
+* **Removing it.** Remove someone and they're deleted from Twilight. Uninstalling the app deletes
+  everything on the device.
 
 **Web Version**
 
-The web version keeps your locations and settings in your browser's local storage. A location that
-you haven't finished adding is kept until you close the tab. None of this is sent to me, and you can
-remove it by clearing the site's data in your browser. The web version does not use Google Play
-Services or Firebase, and it does not collect the Log Data described below.
+The web version keeps your people and settings in your browser's local storage. None of this is sent to
+me, and you can remove it by clearing the site's data in your browser. The web version does not use
+Google Play Services or Firebase, and it does not collect the Log Data described below.
 
 Two other companies receive your IP address and basic browser information when your browser downloads
 files from them:

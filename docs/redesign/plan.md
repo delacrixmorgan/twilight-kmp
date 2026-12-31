@@ -275,6 +275,22 @@ Build one small widget, look at it, then decide on the rest.
 - Bump the version (now 2026.03, build 17), on iOS too.
 - Release to a small share of Play Store users first and watch Crashlytics.
 
+**Prepared 31 December 2026** as 2027.01 (18), since it will most likely come out in January.
+
+- **Upgrade test:** passed on Android 12 and on the web, from the copy saved in phase 0. Everyone, "Penang", Dark, the 12-hour clock and GMT offsets were kept, and everyone got 7:00 to 23:00.
+- **Speed:** the new `benchmark` module makes both profiles and measures opening and dragging. On an emulator, opening took 353 ms with them and 371 ms without, too close to call. While dragging, Twilight's own work is about 5 ms a frame; the rest was the emulator's graphics. Only a real phone gives numbers to go by.
+- **R8:** the shrunk build was used for the store captures, on a foldable in all three states, and with two widgets.
+- **Store:** the text, release notes and three sets of pictures are in [`store/google-play`](../../store/google-play/listing.md).
+- **Privacy policy:** it now says that a phone's own backup can include Twilight's data, because Android's backup is on. It names Crashlytics instead of Firebase Analytics, which the app doesn't have.
+
+Still to do:
+
+- The upgrade test and the widgets on Android 7.0. Google's server refused the download on 31 December.
+- `SpeedTest` on a real phone.
+- Choose the store pictures.
+- Sign the release, then a real update through a Play testing track, then a small share of users.
+- Merge into `main` before the release: the privacy policy that the app links to is the one there.
+
 ---
 
 ## Checks for every phase

@@ -23,7 +23,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="You" />
@@ -42,7 +42,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Mum" />
@@ -61,7 +61,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Aya" />
@@ -89,7 +89,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Priya" />
@@ -108,7 +108,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Lars, asleep"
@@ -129,7 +129,7 @@
             android:orientation="vertical">
 
             <TextView
-                style="@style/WidgetPreviewName"
+                style="@style/WidgetPreviewName.Large"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Theo, asleep"

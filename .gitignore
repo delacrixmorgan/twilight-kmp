@@ -17,3 +17,6 @@ iosApp/iosApp.xcodeproj/project.xcworkspace/
 **/xcshareddata/WorkspaceSettings.xcsettings
 
 google-services.json
+# Play Store pictures
+store/**/node_modules/
+store/**/out/

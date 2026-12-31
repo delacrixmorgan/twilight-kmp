@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -5,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.application)
+    alias(libs.plugins.androidx.baselineprofile)
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.sql.delight)
@@ -12,8 +14,8 @@ plugins {
     alias(libs.plugins.firebase.crashlytics)
 }
 
-val appVersionCode = 17
-val appVersionName = "2026.03"
+val appVersionCode = 18
+val appVersionName = "2027.01"
 
 repositories {
     google()
@@ -183,5 +185,19 @@ android {
     }
     dependencies {
         debugImplementation(libs.compose.ui.tooling)
+        baselineProfile(projects.benchmark)
     }
+}
+
+// The builds that profiles are made and measured with are copies of release. Nothing they do should reach Firebase.
+fun isForBenchmarks(buildType: String?) = buildType == "nonMinifiedRelease" || buildType == "benchmarkRelease"
+
+androidComponents {
+    onVariants { variant ->
+        if (isForBenchmarks(variant.buildType)) variant.manifestPlaceholders.put("crashlyticsCollectionEnabled", "false")
+    }
+}
+
+android.buildTypes.configureEach {
+    if (isForBenchmarks(name)) configure<CrashlyticsExtension> { mappingFileUploadEnabled = false }
 }
