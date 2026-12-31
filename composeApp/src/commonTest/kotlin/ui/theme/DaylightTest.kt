@@ -110,4 +110,13 @@ class DaylightTest {
 
     private fun assertAtLeast(expected: Float, actual: Float, message: Any) =
         assertTrue(actual >= expected, "$actual is under $expected: $message")
+
+    @Test
+    fun `Given a widget When coral turns navy or back Then it is never between the two`() {
+        assertEquals(marigold(1245), marigold(widgetMinute(1259)))
+        assertEquals(1260, widgetMinute(1260))
+        assertEquals(marigold(360), marigold(widgetMinute(374)))
+        assertEquals(375, widgetMinute(375))
+        assertEquals(785, widgetMinute(785))
+    }
 }

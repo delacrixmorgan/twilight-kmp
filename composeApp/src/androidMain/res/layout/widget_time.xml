@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system keeps this going, so it's right even when the rest of the widget is a few minutes behind. -->
+<TextClock xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetTime"
+    android:id="@+id/widget_time"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />

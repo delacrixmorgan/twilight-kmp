@@ -2,6 +2,7 @@ package ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import kotlin.math.absoluteValue
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -61,6 +62,29 @@ fun marigold(minuteOfDay: Int): Color = Marigold.at(minuteOfDay)
 
 /** The daylight colour in the dark theme, where the background never changes. */
 fun darkAccent(minuteOfDay: Int): Color = DarkAccent.at(minuteOfDay)
+
+/**
+ * The minute whose colour a home screen widget has at [minuteOfDay].
+ *
+ * Between coral and navy lies plum. The app passes it in minutes, but a widget could be stuck on it
+ * until its next refresh, so it goes from one straight to the other when the change is over.
+ */
+fun widgetMinute(minuteOfDay: Int): Int = QuickChanges.firstOrNull { minuteOfDay in it }?.first ?: minuteOfDay
+
+private val QuickChanges = listOf(360..<375, 1245..<1260)
+
+/** Whether a widget with the colours of minute [shown] needs new ones at minute [other], in either theme. */
+fun isNewWidgetColor(shown: Int, other: Int): Boolean {
+    val from = widgetMinute(shown)
+    val to = widgetMinute(other)
+    return marigold(from).isVisiblyOtherThan(marigold(to)) || darkAccent(from).isVisiblyOtherThan(darkAccent(to))
+}
+
+/** Smaller steps than this can't be seen, and aren't worth waking a widget for. */
+private const val VISIBLE_STEP = 6f / 255
+
+private fun Color.isVisiblyOtherThan(other: Color) =
+    listOf(red - other.red, green - other.green, blue - other.blue).any { it.absoluteValue >= VISIBLE_STEP }
 
 /** Mixes red, green and blue directly. Compose's `lerp` mixes in Oklab, which gives other colours. */
 fun mixChannels(from: Color, to: Color, share: Float): Color = Channels(from).towards(Channels(to), share).toColor()

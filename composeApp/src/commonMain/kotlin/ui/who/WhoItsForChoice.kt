@@ -102,14 +102,20 @@ internal data class Everyone(
         if (counted.isEmpty() && people.isNotEmpty()) "Only you" else whoCountsText(choice, people, format::label)
 
     fun toWhoItsFor(format: LocationFormatPreference, is24Hour: Boolean) = WhoItsForUiState(
-        // Not by who's awake, as on Today: the boxes shouldn't move from one time to the next.
-        people = people.sortedByDescending { it.zone.offsetAt(now).totalSeconds }.map {
-            val label = format.label(it)
-            val other = if (format.showsNames) it.regionName else it.name
-            WhoRow(it.id, label, other.takeIf { it.isNotBlank() && it != label }, isChosen = it in counted)
-        },
+        people = people.toRows(format, now, isChosen = { it in counted }),
         shared = sharedFromNow(shared, counted.size, now, you.zone, is24Hour),
     )
+}
+
+/** A box for each. They aren't ordered by who's awake, as on Today: boxes shouldn't move from one time to the next. */
+internal fun List<Location>.toRows(
+    format: LocationFormatPreference,
+    now: Instant,
+    isChosen: (Location) -> Boolean,
+): List<WhoRow> = sortedByDescending { it.zone.offsetAt(now).totalSeconds }.map { person ->
+    val label = format.label(person)
+    val other = if (format.showsNames) person.regionName else person.name
+    WhoRow(person.id, label, other.takeIf { it.isNotBlank() && it != label }, isChosen(person))
 }
 
 /** What someone goes by on screen. */

@@ -43,7 +43,7 @@ fun App(
 }
 
 @Composable
-private fun rememberThemePreference(): ThemePreference {
+internal fun rememberThemePreference(): ThemePreference {
     val preferences = koinInject<PreferencesRepository>()
     val theme by remember(preferences) { preferences.getTheme() }
         .collectAsStateWithLifecycle(ThemePreference.Default)

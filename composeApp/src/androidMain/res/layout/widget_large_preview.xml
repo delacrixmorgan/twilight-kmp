@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_preview_background"
+    android:orientation="vertical"
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="You" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="13:05" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Mum" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="16:05" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Aya" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="14:05" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Priya" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="10:35" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Lars, asleep"
+                android:textColor="#554B35" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="6:05"
+                android:textColor="#7D6D3D" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/WidgetPreviewName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Theo, asleep"
+                android:textColor="#554B35" />
+
+            <TextView
+                style="@style/WidgetPreviewTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:05"
+                android:textColor="#7D6D3D" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

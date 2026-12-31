@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">Twilight</string>
+    <string name="widget_large">You and five people</string>
+    <string name="widget_large_description">The time for you and up to five people, whoever\u2019s awake first</string>
+    <string name="widget_wide">You and two people</string>
+    <string name="widget_wide_description">The time for you and two people</string>
+    <string name="widget_small">One person</string>
+    <string name="widget_small_description">The time for one person, and until when they\u2019re awake</string>
 </resources>

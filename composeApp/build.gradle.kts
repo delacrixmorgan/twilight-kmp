@@ -86,6 +86,8 @@ kotlin {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.koin.android)
             implementation(libs.sqldelight.android)
+            implementation(libs.androidx.glance.appwidget)
+            implementation(libs.androidx.work.runtime)
         }
         iosMain.dependencies {
             implementation(libs.gitlive.firebase.app)

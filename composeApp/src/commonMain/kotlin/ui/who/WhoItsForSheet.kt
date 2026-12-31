@@ -228,13 +228,23 @@ private fun Hairline(colors: () -> TwilightColors, modifier: Modifier = Modifier
         .drawBehind { drawRect(colors().text, alpha = LINE_OPACITY) }
 )
 
-/** @param beside what goes after the [label], or under it when it doesn't fit */
+/**
+ * @param beside what goes after the [label], or under it when it doesn't fit
+ * @param isEnabled when it isn't, it's as faint as a setting that isn't chosen
+ */
 @Composable
-private fun WhoBox(label: String, beside: String?, isTicked: Boolean, colors: () -> TwilightColors, onClick: () -> Unit) = Row(
+internal fun WhoBox(
+    label: String,
+    beside: String?,
+    isTicked: Boolean,
+    colors: () -> TwilightColors,
+    onClick: () -> Unit,
+    isEnabled: Boolean = true,
+) = Row(
     modifier = Modifier
         .fillMaxWidth()
         .focusOutline({ colors().text }, inset = 2.dp)
-        .toggleable(isTicked, role = Role.Checkbox) { onClick() }
+        .toggleable(isTicked, enabled = isEnabled, role = Role.Checkbox) { onClick() }
         .heightIn(min = TouchTarget)
         .padding(horizontal = Edge),
     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -244,7 +254,9 @@ private fun WhoBox(label: String, beside: String?, isTicked: Boolean, colors: ()
         BasicText(
             text = label,
             style = twilightTextStyle(17, FontWeight.Medium),
-            color = { colors().text },
+            color = {
+                with(colors()) { if (isEnabled) text else text.copy(alpha = Faded.NotChosen.opacity(text, background)) }
+            },
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -264,7 +276,13 @@ private fun WhoBox(label: String, beside: String?, isTicked: Boolean, colors: ()
             val palette = colors()
             val line = 1.7.dp.toPx()
             if (isTicked) drawRect(palette.button)
-            drawRect(palette.text, Offset(line / 2, line / 2), Size(size.width - line, size.height - line), style = Stroke(line))
+            drawRect(
+                color = palette.text,
+                topLeft = Offset(line / 2, line / 2),
+                size = Size(size.width - line, size.height - line),
+                alpha = if (isEnabled) 1f else 0.4f,
+                style = Stroke(line),
+            )
             if (isTicked) with(tick) { draw(size, colorFilter = ColorFilter.tint(palette.buttonLabel)) }
         }
     )

@@ -323,7 +323,17 @@ Each takes its colour from your daylight. Tapping one opens Today.
 
 - **Large:** you and up to five people.
 - **Wide:** you and two people.
-- **Small:** one person, with "Awake until 23:30".
+- **Small:** one person, with "Awake until 23:30", "Asleep until 6:30" or "Always awake".
+
+**On Android,** the picker is "Who's on this widget?". You get to it from the widget itself: press and hold, then the pencil or "Settings", depending on the phone. It isn't asked when you add one, so a widget is useful straight away. Once a widget has as many people as fit, the other boxes are faint until you untick someone.
+
+- **Times are always right,** because the phone runs them. Colour, order and "asleep" follow within about 10 minutes, or as soon as you turn the screen on.
+- **The font is the phone's own.** Widgets can't use Red Hat Display.
+- **The colour jumps** from coral to navy in the evening and back in the morning, instead of passing through plum, because a widget would stay on it for a while.
+- **Before anyone's been added,** each shows your own time. The small one says "Add someone".
+- **If someone on a widget is removed,** they leave it. With nobody left, it goes back to the usual order.
+- **Tapping one** goes to Today from anywhere in Twilight, except a half-filled Add or Edit, which stays open.
+- There's no weekday and no GMT offset, whatever Settings says: there isn't room.
 
 **iPhone styles.** iPhones can show a widget as Dark, Tinted or Clear, and remove its background when the phone stands on its charger. The daylight colour is lost in all but the normal style, so nothing may depend on it: "asleep" and "awake until" are always written out. Dark follows Dark 1, with the accent only in your own time. For Tinted and Clear, supply plain text on no background and let the system colour it.
 
@@ -449,7 +459,7 @@ The awake bar has square corners and a line 1 thick along its top and bottom, so
 | "Back to now" | bottom 32, right 28; size 15, 12 inside each end |
 | Bottom lines and icons | as on a phone, from left 40, 600 wide |
 
-**Widgets:** 376 × 176, 376 × 96 and 176 × 176, corner radius 28, 20 inside top and bottom, 22 at the sides. Names 15, times 34; the small widget's time is 56. Android decides the final size, so treat these as proportions.
+**Widgets:** 376 × 176, 376 × 96 and 176 × 176, corner radius 28, 20 inside top and bottom, 22 at the sides. Names 15, times 34; the small widget's time is 56. Android decides the final size, so treat these as proportions. When a time doesn't fit, it gets smaller; it's never cut off.
 
 ## Not drawn, but decided
 
@@ -467,14 +477,15 @@ These came up while writing the plan and were settled on screen during the build
 | Long names | One line, cut with "…"; "asleep", "just up", "bed soon" and the weekday always stay visible |
 | One-time hint beside a long name, or with larger text | When it doesn't fit beside who counts, it goes to the end of the list, set to the left |
 | Larger text on "Who's it for?" and first open | The rules in "Larger text" |
+| 12-hour clock on widgets | The same small "am" or "pm" after the time, in the phone's own words, so it can be "PM" |
+| Android widgets in dark mode | As the iPhone's Dark: near-black, with the accent in your own time. Follows the theme chosen in Twilight |
+| Larger text on widgets | Names grow until "Theo, asleep" just fits. Times are already as large as they can be. If Twilight isn't running when the text size changes, this waits for the next refresh |
+| Long names on widgets | Cut with "…"; "asleep" always stays visible |
 | Going back from Add or Edit with changes | Ask "Discard changes?" only if something was changed. Tapping outside the question keeps editing |
 
 ## Not built yet
 
-| Case | Proposal |
-|---|---|
-| 12-hour clock on widgets | "4:05 pm" on one line |
-| Android widgets in dark mode | As the iPhone's Dark: near-black, with the accent in your own time |
+- **iPhone widgets,** as described under "Widgets".
 
 ## Left for later
 

@@ -261,9 +261,14 @@ Build one small widget, look at it, then decide on the rest.
 
 **Done when:** the times stay right overnight, after a restart and after changing time zone.
 
+**Built for Android 31 December 2026,** and checked on Android 12 and 17. What was settled on the way is in `design.md`, under "Widgets" and "Not drawn, but decided". Still to do:
+
+- iPhone widgets.
+- A look at the widgets on Android 11 or older, where colours, corners and the picture in the widget list work differently. The Android 7.0 check in phase 9 can cover it.
+
 ## Phase 9: Release
 
-- **Upgrade test:** install the build saved in phase 0 with its saved people, then update over it. Use a debug build of the new version, since Android only updates an app signed with the same key. The Play Store version is signed differently, so also check a real update through a Play testing track before release. Check people, custom place names, settings and first launch. Repeat on the oldest Android version supported (7.0).
+- **Upgrade test:** install the build saved in phase 0 with its saved people, then update over it. Use a debug build of the new version, since Android only updates an app signed with the same key. The Play Store version is signed differently, so also check a real update through a Play testing track before release. Check people, custom place names, settings and first launch. Repeat on the oldest Android version supported (7.0), and add each widget there.
 - **Speed on Android:** add a Macrobenchmark test for opening the app and dragging the ruler, and use it to make a Baseline Profile and a Startup Profile. R8 is already on for release builds; check the app in one, not only in debug.
 - Go through the main journeys on a phone, a foldable, an iPhone and a browser.
 - Update `README.md`, the Play Store screenshots and description, and `PRIVACY_POLICY.md`: say that awake hours and who you choose stay on the device, that a picture or text goes only where you send it, and drop its mention of an unfinished location being kept in the tab.
