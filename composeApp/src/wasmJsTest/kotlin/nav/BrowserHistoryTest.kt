@@ -2,6 +2,7 @@ package nav
 
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.navigation3.runtime.NavBackStack
+import data.daylight.at
 import kotlinx.browser.window
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -141,6 +142,56 @@ class BrowserHistoryTest {
     @Test
     fun `Given an unknown link When opened Then Today shows`() = openedAt("#nowhere") {
         assertShows(Routes.Today, "")
+    }
+
+    @Test
+    fun `Given a time to share When opened in the app Then the URL has it`() = openedAt("") {
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Share())
+        assertShows(Routes.Share(), "#share")
+        backStack.goBack()
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Share(at("2026-12-29T20:30")))
+        assertShows(Routes.Share(at("2026-12-29T20:30")), "#share/2026-12-29T12:30:00Z")
+    }
+
+    @Test
+    fun `Given a refresh in Share When reopened Then it still has the same time`() =
+        openedAt("#share/2026-12-29T12:30:00Z", refreshed = true) {
+            assertShows(Routes.Share(at("2026-12-29T20:30")), "#share/2026-12-29T12:30:00Z")
+        }
+
+    @Test
+    fun `Given a link to a time that isn't one When opened Then Today shows`() = openedAt("#share/tonight") {
+        assertShows(Routes.Today, "")
+    }
+
+    @Test
+    fun `Given who counts is being chosen over Share When going back Then Share is next and then Today`() = openedAt("") {
+        openWhoItsForOverShare()
+        window.history.back()
+        assertShows(Routes.Share(), "#share")
+        window.history.back()
+        assertShows(Routes.Today, "")
+        window.history.back()
+        assertShows(Routes.Today, PAGE_BEFORE)
+    }
+
+    @Test
+    fun `Given who counts was chosen over Share When pressing Back Then the sheet does not reopen`() = openedAt("") {
+        openWhoItsForOverShare()
+        backStack.closeWhoItsFor()
+        assertShows(Routes.Share(), "#share")
+        window.history.back()
+        assertShows(Routes.Today, "")
+    }
+
+    private suspend fun openWhoItsForOverShare() {
+        assertShows(Routes.Today, "")
+        backStack.open(Routes.Share())
+        assertShows(Routes.Share(), "#share")
+        backStack.open(Routes.WhoItsFor)
+        assertShows(Routes.WhoItsFor, "#share")
     }
 
     private suspend fun openPerson() {

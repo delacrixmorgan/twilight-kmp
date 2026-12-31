@@ -225,7 +225,7 @@ The app still shows cities by default until phase 5, so choose names in Settings
   - With animations turned off, jump instead of gliding, and change the background only when the ruler stops.
 - **iOS:** status bar colour, swipe back, haptics, and the ruler against the Control Center edge.
 - **Web:** mouse drag and wheel on the ruler, keyboard, Back and refresh, and the size of the download. That's 4.9 MB if the host compresses `.wasm` files and 14.3 MB if it doesn't, so check the host before release.
-- Go through the rest of "Not drawn yet" in `design.md`, and update it with what was decided. Done: it's now "Not drawn, but decided", and what's left for phases 7 and 8 is under "Not built yet".
+- Go through the rest of "Not drawn yet" in `design.md`, and update it with what was decided. Done: it's now "Not drawn, but decided", and what's left for phase 8 is under "Not built yet".
 
 **Done when:** each platform has been run and looked at in both themes, and all tests pass on Android, iOS and web.
 
@@ -241,6 +241,8 @@ The app still shows cities by default until phase 5, so choose names in Settings
 - The card and the text both follow the 12-hour clock.
 
 **Done when:** a card shared to a chat app matches `share-card.png`, screenshot 14 matches, nobody who wasn't chosen appears in the picture, the text or the image file's name, and the pasted text is correct for a date when the clocks have changed.
+
+**Built 31 December 2026.** What was settled on the way is in `design.md`, under "Share" and "Not drawn, but decided".
 
 ## Phase 8: Widgets
 
@@ -264,7 +266,7 @@ Build one small widget, look at it, then decide on the rest.
 - **Upgrade test:** install the build saved in phase 0 with its saved people, then update over it. Use a debug build of the new version, since Android only updates an app signed with the same key. The Play Store version is signed differently, so also check a real update through a Play testing track before release. Check people, custom place names, settings and first launch. Repeat on the oldest Android version supported (7.0).
 - **Speed on Android:** add a Macrobenchmark test for opening the app and dragging the ruler, and use it to make a Baseline Profile and a Startup Profile. R8 is already on for release builds; check the app in one, not only in debug.
 - Go through the main journeys on a phone, a foldable, an iPhone and a browser.
-- Update `README.md`, the Play Store screenshots and description, and `PRIVACY_POLICY.md`: say that awake hours and who you choose stay on the device, and drop its mention of an unfinished location being kept in the tab.
+- Update `README.md`, the Play Store screenshots and description, and `PRIVACY_POLICY.md`: say that awake hours and who you choose stay on the device, that a picture or text goes only where you send it, and drop its mention of an unfinished location being kept in the tab.
 - Bump the version (now 2026.03, build 17), on iOS too.
 - Release to a small share of Play Store users first and watch Crashlytics.
 

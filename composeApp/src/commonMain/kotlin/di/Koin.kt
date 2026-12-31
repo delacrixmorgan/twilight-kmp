@@ -18,6 +18,8 @@ import platformModule
 import ui.dashboard.settings.SettingsViewModel
 import ui.dashboard.today.TodayViewModel
 import ui.person.PersonViewModel
+import ui.share.ShareViewModel
+import kotlin.time.Instant
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}) =
     startKoin {
@@ -37,6 +39,7 @@ fun viewModelModule() = module {
         PersonViewModel(id, get<SavedStateHandle>(), get(), get(), get(), get(), get())
     }
     viewModel { SettingsViewModel(get(), get()) }
+    viewModel { (moment: Instant?) -> ShareViewModel(moment, get(), get(), get(), get()) }
 }
 
 fun serviceModule() = module {

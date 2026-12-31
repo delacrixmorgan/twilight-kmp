@@ -308,6 +308,13 @@ A card in that time's Marigold colour lists the date, your time and city, then e
 
 **Share picture** sends the card; **Copy as text** copies the same details and then reads "Copied". The copied text names only the chosen people too. The screen around the card is `#1D2340` in both themes, with a thin line round the card so it still shows at night.
 
+- **The Share icon** appears once someone has been added.
+- A time you moved to stays put, however long the screen is open. Shared from now, the card keeps up with the present.
+- The card always gives a name and a city, whatever "Show people by" says, because the person reading it may not know who's where. People keep the order they have on Today.
+- "Everyone's awake" includes you.
+- The picture's file name is the date and time, `twilight-2026-12-29-2030.png`, and never a name.
+- On the web, sharing opens the browser's share menu where there is one, and downloads the picture where there isn't. The address keeps the time, so Back and refresh work: `#share/2026-12-29T12:30:00Z`. It says nothing about who's on the card.
+
 ## Widgets
 
 Each takes its colour from your daylight. Tapping one opens Today.
@@ -423,8 +430,10 @@ The awake bar has square corners and a line 1 thick along its top and bottom, so
 | Back and title | as in Add |
 | Who's on it | top 144, 44 high |
 | Card on screen | top 196, 334 × 400 with its line, 26 inside; time 88, text 17 |
-| Card as sent | 480 × 600, 40 inside; time 128, text 22; exported at 2× or more |
+| Card as sent | 480 × 600, 40 inside; time 128, text 22; exported at 3×, so 1440 × 1800 |
 | Share picture, Copy as text | bottoms 92 and 28, 56 high, corner radius 28 |
+
+*Unfolded, half folded or in landscape,* the title and buttons go on one side and the card on the other, clear of the fold. The card shrinks or grows to fit, between 0.7 and 1.3 times its size.
 
 **Unfolded, 800 × 720**
 
@@ -448,6 +457,10 @@ These came up while writing the plan and were settled on screen during the build
 
 | Case | Decision |
 |---|---|
+| 12-hour clock on the share card | The same small "am" or "pm" after the time. In copied text, "8:30 pm" |
+| Larger text on the share screen | The rules in "Larger text". The card itself never changes size, so what you see is what's sent |
+| More people than fit on the share card | The card and the picture get taller; nobody is left off. The screen scrolls and the buttons stay put |
+| Long names on the share card | Up to two lines, then cut with "…". The copied text always has them in full |
 | 12-hour clock outside Today | Awake hours: the same small "am" or "pm" after the time. City list: "4:05 pm" on one line |
 | Phones narrower than 360 | Everything fits at 360. Below that, or with larger system text, the distance goes under your time |
 | More people than fit | The list scrolls between the header and the bottom line; the ruler stays put |
@@ -460,8 +473,7 @@ These came up while writing the plan and were settled on screen during the build
 
 | Case | Proposal |
 |---|---|
-| 12-hour clock on the share card and widgets | Share card: the same small "am" or "pm" after the time. Widgets: "4:05 pm" on one line |
-| Larger text on the share screen | The rules in "Larger text"; the picture itself never changes size |
+| 12-hour clock on widgets | "4:05 pm" on one line |
 | Android widgets in dark mode | As the iPhone's Dark: near-black, with the accent in your own time |
 
 ## Left for later

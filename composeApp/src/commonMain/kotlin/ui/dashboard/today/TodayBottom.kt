@@ -1,7 +1,6 @@
 package ui.dashboard.today
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,14 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -39,11 +33,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import data.daylight.SharedLine
-import org.jetbrains.compose.resources.painterResource
 import twilight.composeapp.generated.resources.Res
 import twilight.composeapp.generated.resources.ic_add
-import twilight.composeapp.generated.resources.ic_choose
 import twilight.composeapp.generated.resources.ic_settings
+import twilight.composeapp.generated.resources.ic_share
 import ui.component.Edge
 import ui.component.FilledButton
 import ui.component.IconAction
@@ -51,9 +44,11 @@ import ui.component.TouchTarget
 import ui.component.UnderlinedText
 import ui.component.bottomEdge
 import ui.component.focusOutline
-import ui.component.iconSize
 import ui.component.iconTouchSize
 import ui.theme.twilightTextStyle
+import ui.who.ChooseIconGap
+import ui.who.WhoCountsLine
+import ui.who.chooseIconSize
 
 private const val BACK_TO_NOW = "Back to now"
 private val HintLines = listOf(
@@ -62,7 +57,7 @@ private val HintLines = listOf(
     "Thick lines: you\u2019re both awake.",
 )
 
-/** With Share, which arrives in phase 7, so the arrangement won't change then. */
+/** With Share, which is only there once someone has been added. That doesn't change the arrangement. */
 private const val ICONS = 3
 private val IconGap = 4.dp
 
@@ -187,11 +182,6 @@ internal data class RulerColumn(val forRuler: Dp, val forButton: Dp)
 @Composable
 internal fun rulerColumn() = RulerColumn(forRuler = 120.dp, forButton = maxOf(160.dp, Edge + backToNowWidth() + 6.dp))
 
-/** The arrow is drawn at 20 where other icons are 24, and grows along with them. */
-private val chooseIconSize: Dp
-    @Composable get() = iconSize * (20f / 24)
-private val ChooseIconGap = 2.dp
-
 @Composable
 internal fun TodayBottom(
     state: TodayUiState,
@@ -202,6 +192,7 @@ internal fun TodayBottom(
     onUndo: () -> Unit,
     onOpenWho: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenShare: () -> Unit,
     onAdd: () -> Unit,
     whoFocus: FocusRequester,
     modifier: Modifier = Modifier,
@@ -220,7 +211,14 @@ internal fun TodayBottom(
                 Removed(state.removedName, colors, style, endsBefore = if (hasButtonBeside) TextGap + backToNowWidth() else 0.dp)
             }
             state.whoCounts == null -> {}
-            state.canChooseWho -> WhoCounts(state.whoCounts, colors, style, layout, onOpenWho)
+            state.canChooseWho -> WhoCountsLine(
+                text = state.whoCounts,
+                colors = { colors.palette },
+                style = style,
+                edge = layout.edge,
+                onClick = onOpenWho,
+                textBottom = if (layout.isStacked) null else 5.dp,
+            )
             else -> BasicText(state.whoCounts, padding, style = style, color = { colors.palette.text })
         }
     }
@@ -238,6 +236,7 @@ internal fun TodayBottom(
     @Composable
     fun Icons() = Row(Modifier.padding(end = layout.iconsEdge), Arrangement.spacedBy(iconGap)) {
         IconAction(Res.drawable.ic_settings, "Settings", { colors.palette }, onOpenSettings)
+        if (state.people.isNotEmpty()) IconAction(Res.drawable.ic_share, "Share this time", { colors.palette }, onOpenShare)
         IconAction(Res.drawable.ic_add, "Add someone", { colors.palette }, onAdd)
     }
 
@@ -316,31 +315,6 @@ private fun backToNowWidth(): Dp {
     val textMeasurer = rememberTextMeasurer()
     val label = textMeasurer.measure(BACK_TO_NOW, buttonStyle, softWrap = false).size.width
     return with(LocalDensity.current) { label.toDp() } + buttonPadding(isStacked = false) * 2
-}
-
-/** Opens "Who's it for?", and gets the focus back when that closes. */
-@Composable
-private fun WhoCounts(text: String, colors: TodayColors, style: TextStyle, layout: BottomLayout, onClick: () -> Unit) {
-    val inputMode = LocalInputModeManager.current
-    val arrow = painterResource(Res.drawable.ic_choose)
-    Row(
-        modifier = Modifier
-            // While touching, buttons can't be focused, and a screen reader would start again from the top.
-            .focusProperties { canFocus = inputMode.inputMode == InputMode.Touch }
-            .focusable()
-            .focusOutline({ colors.palette.text }, inset = 4.dp)
-            .clickable(role = Role.Button, onClickLabel = "Choose who it\u2019s for", onClick = onClick)
-            .heightIn(min = TouchTarget)
-            .padding(start = layout.edge, end = 8.dp, bottom = if (layout.isStacked) 0.dp else 5.dp),
-        verticalAlignment = if (layout.isStacked) Alignment.CenterVertically else Alignment.Bottom,
-    ) {
-        BasicText(text, Modifier.weight(1f, fill = false), style = style, color = { colors.palette.text })
-        Spacer(
-            Modifier.padding(start = ChooseIconGap).size(chooseIconSize).drawBehind {
-                with(arrow) { draw(size, colorFilter = ColorFilter.tint(colors.palette.text)) }
-            }
-        )
-    }
 }
 
 /** "Mum removed", where only a long name gets shorter. */

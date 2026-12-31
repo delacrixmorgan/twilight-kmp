@@ -3,6 +3,7 @@ package nav
 import androidx.navigation3.runtime.NavBackStack
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class BackStackTest {
@@ -63,5 +64,17 @@ class BackStackTest {
         backStack.open(Routes.Settings)
         backStack.closeWhoItsFor()
         assertEquals(listOf(Routes.Today, Routes.Settings), backStack.toList())
+    }
+
+    @Test
+    fun `Given Share When choosing who counts Then the sheet is only over Share`() {
+        val share = Routes.Share()
+        backStack.open(share)
+        backStack.open(Routes.WhoItsFor)
+        assertEquals(listOf(Routes.Today, share, Routes.WhoItsFor), backStack.toList())
+        assertTrue(backStack.isChoosingWhoOver(share))
+        assertFalse(backStack.isChoosingWhoOver(Routes.Today))
+        backStack.closeWhoItsFor()
+        assertEquals(listOf(Routes.Today, share), backStack.toList())
     }
 }

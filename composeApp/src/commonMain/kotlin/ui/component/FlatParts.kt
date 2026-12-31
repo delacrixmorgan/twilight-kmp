@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -122,6 +124,45 @@ internal fun FilledButton(
     }
 }
 
+/** Beside a [FilledButton], for the other thing to do. */
+@Composable
+internal fun OutlinedButton(
+    text: String,
+    style: TextStyle,
+    height: Dp,
+    padding: Dp,
+    colors: () -> TwilightColors,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier
+            .focusOutline({ colors().text }, corner = 100.dp, inset = (-4).dp)
+            .clip(CircleShape)
+            .drawBehind {
+                val line = 1.dp.toPx()
+                drawRoundRect(
+                    color = colors().text,
+                    topLeft = Offset(line / 2, line / 2),
+                    size = Size(size.width - line, size.height - line),
+                    cornerRadius = CornerRadius(size.height / 2),
+                    style = Stroke(line),
+                )
+            }
+            .clickable(role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = height)
+            .padding(horizontal = padding, vertical = 9.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = style, color = { colors().text }, softWrap = false, maxLines = 1)
+    }
+}
+
+/** How tall a button across the screen is. It grows with its label. */
+@Composable
+internal fun wideButtonHeight(label: TextStyle): Dp =
+    with(LocalDensity.current) { (label.fontSize * 1.2).toDp() + 23.dp }.coerceAtLeast(56.dp)
+
 /** Something to tap. The line is lower than the font's own underline, and as thick as asked. */
 @Composable
 internal fun UnderlinedText(
@@ -164,8 +205,8 @@ internal fun BackRow(colors: TwilightColors, modifier: Modifier = Modifier, onBa
     }
 
 @Composable
-internal fun ScreenTitle(text: String, colors: TwilightColors) =
-    Box(Modifier.heightIn(min = 48.dp).padding(horizontal = Edge)) {
+internal fun ScreenTitle(text: String, colors: TwilightColors, minHeight: Dp = 48.dp) =
+    Box(Modifier.heightIn(min = minHeight).padding(horizontal = Edge)) {
         BasicText(
             text = text,
             modifier = Modifier.semantics { heading() },

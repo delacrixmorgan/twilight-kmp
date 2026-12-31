@@ -19,6 +19,9 @@ val BackStack.screens: List<Routes> get() = filter { it != Routes.WhoItsFor }
 
 val BackStack.isChoosingWho: Boolean get() = last() == Routes.WhoItsFor
 
+/** Each screen with "Who's it for?" has a sheet of its own, and only the one that's showing opens it. */
+fun BackStack.isChoosingWhoOver(route: Routes): Boolean = isChoosingWho && screens.last() == route
+
 /**
  * Does nothing if it's already showing, so a double tap can't open a screen twice. "Who's it for?"
  * closes when another screen opens.

@@ -55,6 +55,10 @@ fun DayOfWeek.shortName(): String = DayOfWeekNames.ENGLISH_ABBREVIATED.names[ord
 fun LocalDate.shortText(): String =
     "${dayOfWeek.shortName()} $day ${MonthNames.ENGLISH_ABBREVIATED.names[month.ordinal]}"
 
+/** "Wednesday 30 December" */
+fun LocalDate.longText(): String =
+    "${DayOfWeekNames.ENGLISH_FULL.names[dayOfWeek.ordinal]} $day ${MonthNames.ENGLISH_FULL.names[month.ordinal]}"
+
 /** The distance from now: "Now", "+6 h 25 min", "−45 min", and without minutes from a day: "+1 day 6 h". */
 fun formatSpan(fromNow: Duration): String {
     val total = fromNow.inWholeMinutes

@@ -3,28 +3,20 @@ package ui.dashboard.today
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import data.daylight.AppPresence
-import data.daylight.Schedule
 import data.daylight.SharedLine
 import data.daylight.Stretch
 import data.daylight.TimeText
 import data.daylight.Wakefulness
-import data.daylight.WhoCounts
-import data.daylight.currentMinutes
-import data.daylight.filter
 import data.daylight.formatOffset
 import data.daylight.formatSpan
 import data.daylight.peopleInOrder
 import data.daylight.schedule
-import data.daylight.sharedAwake
-import data.daylight.sharedFromNow
 import data.daylight.sharedLine
 import data.daylight.shortName
 import data.daylight.shortText
 import data.daylight.startOf
 import data.daylight.timeState
 import data.daylight.toText
-import data.daylight.whoCounts
-import data.daylight.whoCountsText
 import data.kairos.KairosRepository
 import data.location.LocationRepository
 import data.location.RemovedPerson
@@ -42,10 +34,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
+import ui.who.Everyone
+import ui.who.WhoItsForChoice
 import ui.who.WhoItsForUiState
-import ui.who.WhoRow
+import ui.who.label
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -63,8 +56,7 @@ class TodayViewModel(
 
     private val place = MutableStateFlow(Place())
 
-    /** While "Who's it for?" is open. */
-    private val choosing = MutableStateFlow<Choosing?>(null)
+    private val who = WhoItsForChoice(preferences, repository, clock, deviceZone, viewModelScope)
 
     private val display = combine(
         preferences.getDateFormat(),
@@ -75,28 +67,7 @@ class TodayViewModel(
         Display(dateFormat.is24Hour(deviceIs24Hour), locationFormat, isHintUsed)
     }
 
-    /** Worked out again when people, hours, the choice or the minute change, but not while the ruler moves. */
-    private val everyone = combine(
-        repository.getLocations(),
-        preferences.getAwakeHours(),
-        preferences.getWhoCounts(),
-        choosing,
-        currentMinutes(clock),
-    ) { people, yourHours, choice, choosing, now ->
-        val you = Schedule(deviceZone(), yourHours)
-        val counted = if (choosing == null) choice.filter(people) else people.filter { it.id in choosing.ticked }
-        Everyone(
-            now = now,
-            you = you,
-            people = people,
-            counted = counted,
-            whoCounts = if (choosing == null) choice else whoCounts(choosing.ticked, people.ids),
-            // On your own there's nobody to be awake with.
-            shared = if (counted.isEmpty()) emptyList() else sharedAwake(counted.map { it.schedule } + you, now),
-        )
-    }
-
-    val uiState: StateFlow<TodayUiState> = combine(everyone, display, place, removedPerson.person, ::toUiState)
+    val uiState: StateFlow<TodayUiState> = combine(who.everyone, display, place, removedPerson.person, ::toUiState)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     init {
@@ -124,23 +95,12 @@ class TodayViewModel(
             TodayAction.OnOtherScreenOpened -> removedPerson.forget()
             TodayAction.OnWhoOpened -> {
                 removedPerson.forget()
-                val ticked = uiState.value.whoItsFor.people.filter { it.isChosen }.map { it.id }.toSet()
-                choosing.compareAndSet(null, Choosing(ticked, before = ticked))
+                who.open(uiState.value.whoItsFor)
             }
-            TodayAction.OnWhoClosed -> choosing.value = null
-            TodayAction.OnEveryoneTicked -> tick { if (it == everyoneIds) emptySet() else everyoneIds }
-            is TodayAction.OnPersonTicked -> tick { if (action.id in it) it - action.id else it + action.id }
+            TodayAction.OnWhoClosed -> who.close()
+            TodayAction.OnEveryoneTicked -> who.tickEveryone(uiState.value.whoItsFor)
+            is TodayAction.OnPersonTicked -> who.tick(action.id, uiState.value.whoItsFor)
         }
-    }
-
-    private val everyoneIds get() = uiState.value.whoItsFor.people.map { it.id }.toSet()
-
-    /** Each tick counts at once. With nobody ticked, what was chosen before stays saved for when it closes. */
-    private fun tick(change: (Set<String>) -> Set<String>) {
-        val changed = choosing.value?.let { it.copy(ticked = change(it.ticked)) } ?: return
-        choosing.value = changed
-        val choice = whoCounts(changed.ticked.ifEmpty { changed.before }, everyoneIds)
-        viewModelScope.launch { preferences.saveWhoCounts(choice) }
     }
 
     private fun currentMinute() = clock.now().startOf(1.minutes)
@@ -153,7 +113,7 @@ class TodayViewModel(
     }
 
     private fun toUiState(everyone: Everyone, display: Display, place: Place, removed: Location?): TodayUiState {
-        val (now, you, people, counted, choice, shared) = everyone
+        val (now, you, people, counted, _, shared) = everyone
         val zone = you.zone
         val shown = place.moment ?: now
         val yourTime = shown.toLocalDateTime(zone)
@@ -171,18 +131,10 @@ class TodayViewModel(
             yourTime = yourTime.time.toText(display.is24Hour),
             distance = formatSpan(shown - now),
             people = peopleInOrder(people, place.orderedAt ?: shown).map { it.toRow(shown, zone, display) },
-            whoCounts = if (counted.isEmpty() && people.isNotEmpty()) "Only you" else whoCountsText(choice, people, display::label),
+            whoCounts = everyone.whoCountsText(display.locationFormat),
             shared = shared,
             sharedLine = sharedLine(shared, counted.size, shown, now, zone, display.is24Hour),
-            whoItsFor = WhoItsForUiState(
-                // Not by who's awake, as on Today: the boxes shouldn't move from one time to the next.
-                people = people.sortedByDescending { it.zone.offsetAt(now).totalSeconds }.map {
-                    val label = display.label(it)
-                    val other = if (display.locationFormat.showsNames) it.regionName else it.name
-                    WhoRow(it.id, label, other.takeIf { it.isNotBlank() && it != label }, isChosen = it in counted)
-                },
-                shared = sharedFromNow(shared, counted.size, now, zone, display.is24Hour),
-            ),
+            whoItsFor = everyone.toWhoItsFor(display.locationFormat, display.is24Hour),
             isHintUsed = display.isHintUsed,
             removedName = removed?.nameOrCity,
         )
@@ -221,20 +173,6 @@ class TodayViewModel(
 
         fun label(person: Location) = locationFormat.label(person)
     }
-
-    private data class Everyone(
-        val now: Instant,
-        val you: Schedule,
-        val people: List<Location>,
-        val counted: List<Location>,
-        val whoCounts: WhoCounts,
-        val shared: List<Stretch>,
-    )
-
-    /** @param before who was ticked when it opened, for when it closes with nobody ticked */
-    private data class Choosing(val ticked: Set<String>, val before: Set<String>)
-
-    private val List<Location>.ids get() = map { it.id }.toSet()
 }
 
 data class TodayUiState(
@@ -302,6 +240,3 @@ sealed interface TodayAction {
     data object OnEveryoneTicked : TodayAction
     data class OnPersonTicked(val id: String) : TodayAction
 }
-
-internal fun LocationFormatPreference.label(person: Location): String =
-    if (showsNames) person.nameOrCity else person.regionName

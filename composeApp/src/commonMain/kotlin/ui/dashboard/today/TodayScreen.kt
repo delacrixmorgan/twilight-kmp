@@ -46,10 +46,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import data.daylight.SharedLine
+import data.daylight.typedMoment
 import kotlinx.coroutines.launch
 import ui.VerticalFold
 import ui.component.RESTING_SCALE
@@ -61,6 +59,7 @@ import ui.component.TypedTime
 import ui.component.ZOOMED_OUT_SCALE
 import ui.component.bottomEdge
 import ui.verticalFold
+import ui.who.WhoItsForEffects
 import ui.who.WhoItsForSheet
 import ui.who.WhoItsForSheetState
 import ui.who.rememberWhoItsForSheetState
@@ -85,6 +84,7 @@ private val SheetOverlap = 10.dp
 /**
  * @param isChoosingWho whether "Who's it for?" is open over it
  * @param onOpenPerson with an id to edit them, or null to add someone
+ * @param onOpenShare with the time on screen, or null while that's the present
  * @param onDarkTextChange whether text is dark, which the system bars have to match
  */
 @Composable
@@ -97,6 +97,7 @@ fun TodayScreen(
     onOpenWho: () -> Unit,
     onCloseWho: () -> Unit,
     onOpenPerson: (id: String?) -> Unit,
+    onOpenShare: (moment: Instant?) -> Unit,
     onDarkTextChange: (Boolean) -> Unit,
 ) {
     if (!state.isLoaded) return
@@ -117,16 +118,12 @@ fun TodayScreen(
 
     val sheet = rememberWhoItsForSheetState()
     val whoFocus = remember { FocusRequester() }
-    var wasChoosingWho by remember { mutableStateOf(false) }
-    LaunchedEffect(isChoosingWho) {
-        currentOnAction(if (isChoosingWho) TodayAction.OnWhoOpened else TodayAction.OnWhoClosed)
-        if (wasChoosingWho && !isChoosingWho) whoFocus.requestFocus()
-        wasChoosingWho = isChoosingWho
-    }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = isChoosingWho,
-        onBackCompleted = onCloseWho,
+    WhoItsForEffects(
+        isOpen = isChoosingWho,
+        openedFrom = whoFocus,
+        onOpened = { onAction(TodayAction.OnWhoOpened) },
+        onClosed = { onAction(TodayAction.OnWhoClosed) },
+        onClose = onCloseWho,
     )
 
     val colors = rememberTodayColors(isDark, state.zone, ruler)
@@ -154,6 +151,13 @@ fun TodayScreen(
         openPerson = {
             onAction(TodayAction.OnOtherScreenOpened)
             onOpenPerson(it)
+        },
+        openShare = {
+            // A time that's still being typed is the one to share.
+            val typed = typedTime.finish()?.let { typedMoment(it.digits, it.half, state.shown, state.zone) }
+            if (typed != null) ruler.jumpTo(typed)
+            onAction(TodayAction.OnOtherScreenOpened)
+            onOpenShare(if (typed != null) ruler.shown else state.shown.takeIf { !state.isFollowingNow })
         },
     )
 
@@ -216,6 +220,7 @@ private class Today(
     val openWho: () -> Unit,
     val openSettings: () -> Unit,
     val openPerson: (id: String?) -> Unit,
+    val openShare: () -> Unit,
 )
 
 /**
@@ -370,16 +375,17 @@ private fun Today.Bottom(layout: BottomLayout, modifier: Modifier = Modifier) = 
     onUndo = undo,
     onOpenWho = openWho,
     onOpenSettings = openSettings,
+    onOpenShare = openShare,
     onAdd = { openPerson(null) },
     whoFocus = whoFocus,
     modifier = modifier,
 )
 
 /**
- * Keeps the panel to its own side of a fold. Where the list is beside the header, one wider than the
+ * Keeps the panel of "Who's it for?" to its own side of a fold. Where the list is beside the header, one wider than the
  * header's half would cut into people's names.
  */
-private fun Modifier.panelSize(todayLayout: TodayLayout, fold: VerticalFold?) = layout { measurable, constraints ->
+internal fun Modifier.panelSize(todayLayout: TodayLayout, fold: VerticalFold?) = layout { measurable, constraints ->
     val room = when (todayLayout) {
         is TodayLayout.Book -> todayLayout.startPaneWidth.roundToPx()
         is TodayLayout.Wide if todayLayout.isHeightCompact -> constraints.maxWidth / 2

@@ -26,11 +26,14 @@ import ui.dashboard.today.TodayViewModel
 import ui.person.PersonScreen
 import ui.person.PersonViewModel
 import ui.rememberAnimationsOff
+import ui.share.ShareColors
+import ui.share.ShareScreen
+import ui.share.ShareViewModel
 import ui.theme.LocalTwilightColors
 
 /**
  * @param onDarkBarIconsChange whether the system bars need dark icons on the screen that's showing.
- * Today has colours of its own, for the time you've moved to.
+ * Today has colours of its own, for the time you've moved to, and so does Share.
  */
 @Composable
 fun TwilightNavHost(
@@ -41,7 +44,11 @@ fun TwilightNavHost(
 ) {
     val isTodayShowing = backStack.screens.last() == Routes.Today
     var todayHasDarkText by remember { mutableStateOf<Boolean?>(null) }
-    val hasDarkText = todayHasDarkText?.takeIf { isTodayShowing } ?: LocalTwilightColors.current.hasDarkText
+    val hasDarkText = when {
+        isTodayShowing && todayHasDarkText != null -> todayHasDarkText == true
+        backStack.screens.last() is Routes.Share -> ShareColors.hasDarkText
+        else -> LocalTwilightColors.current.hasDarkText
+    }
     val currentOnDarkBarIconsChange by rememberUpdatedState(onDarkBarIconsChange)
     LaunchedEffect(hasDarkText) { currentOnDarkBarIconsChange(hasDarkText) }
 
@@ -65,12 +72,13 @@ fun TwilightNavHost(
                 TodayScreen(
                     state = state,
                     isDark = isDark,
-                    isChoosingWho = backStack.isChoosingWho,
+                    isChoosingWho = backStack.isChoosingWhoOver(Routes.Today),
                     onAction = viewModel::onAction,
                     onOpenSettings = { backStack.open(Routes.Settings) },
                     onOpenWho = { backStack.open(Routes.WhoItsFor) },
                     onCloseWho = backStack::closeWhoItsFor,
                     onOpenPerson = { backStack.open(Routes.Person(it)) },
+                    onOpenShare = { backStack.open(Routes.Share(it)) },
                     onDarkTextChange = { todayHasDarkText = it },
                 )
             }
@@ -87,6 +95,18 @@ fun TwilightNavHost(
                     onAction = viewModel::onAction,
                     onBack = backStack::goBack,
                     onDone = backStack::goBackToToday,
+                )
+            }
+            entry<Routes.Share> { route ->
+                val viewModel = koinViewModel<ShareViewModel> { parametersOf(route.moment) }
+                val state by viewModel.uiState.collectAsStateWithLifecycle()
+                ShareScreen(
+                    state = state,
+                    isChoosingWho = backStack.isChoosingWhoOver(route),
+                    onAction = viewModel::onAction,
+                    onOpenWho = { backStack.open(Routes.WhoItsFor) },
+                    onCloseWho = backStack::closeWhoItsFor,
+                    onBack = backStack::goBack,
                 )
             }
         },

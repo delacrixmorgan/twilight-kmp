@@ -80,6 +80,7 @@ import ui.component.bottomEdge
 import ui.component.fadeOutAbove
 import ui.component.fadeOutBelow
 import ui.component.focusOutline
+import ui.component.wideButtonHeight
 import ui.formMargins
 import ui.theme.LocalTwilightColors
 import ui.theme.TwilightColors
@@ -173,7 +174,7 @@ fun PersonScreen(
                 FilledButton(
                     text = state.saveLabel,
                     style = labelStyle,
-                    height = with(density) { (labelStyle.fontSize * 1.2).toDp() + 23.dp }.coerceAtLeast(56.dp),
+                    height = wideButtonHeight(labelStyle),
                     padding = 24.dp,
                     colors = { colors },
                     onClick = {
