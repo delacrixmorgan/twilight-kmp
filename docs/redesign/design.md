@@ -254,7 +254,15 @@ Rules:
 | Tick every | The first of 1, 5, 10, 15, 30, 60 minutes that leaves at least 4.6 px |
 | Label every | The first of 5, 10, 15, 60, 180, 360 minutes that leaves at least 50 px |
 
-"Back to now", a tap on the ruler and the bottom line all glide to their time in 900 ms, easing out. With animations turned off, they jump. A typed time always jumps.
+"Back to now", a tap on the ruler and the bottom line all glide to their time in 900 ms, easing out. A typed time always jumps.
+
+**With animations turned off,** they jump, a flick jumps to where it would have stopped, and the background waits until the ruler stops, then fades to its new colour.
+
+**With a keyboard,** Up and Right go 15 minutes later, Down and Left 15 minutes earlier, and Page Up and Page Down an hour. **With a mouse,** drag it as with a finger. One notch of the wheel is an hour, landing on a quarter hour, and down is later; a slow trackpad stays on the minute.
+
+**With a screen reader** it's "Move time", and each swipe up or down is 15 minutes. Typing your own time does the same job without it.
+
+It isn't drawn when it would be shorter than 64, which happens above a tall "Who's it for?".
 
 Two things the canvas can't show, to add when building:
 
@@ -314,7 +322,24 @@ Each takes its colour from your daylight. Tapping one opens Today.
 
 ## Large screens
 
-At 800 × 720 your time is 132, people are in two columns at 60 that leave the middle clear for the fold, and the ruler runs from the top to just above "Back to now". Layouts for a phone in landscape and for half-folded phones aren't drawn; they keep the app's existing arrangements with the new look.
+At 800 × 720 your time is 132, people are in two columns at 60 that leave the middle clear for the fold, and the ruler runs from the top to just above "Back to now". On a smaller window your time shrinks to fit. Once it's under 108, people go back to 50. A window with no fold and room for three columns or more makes them all the same width.
+
+- **Half open like a book:** as unfolded, with the columns either side of the fold.
+- **Half open on a table:** your time, the people and the ruler stand up in the top half. Who counts, the icons and "Back to now" lie in the bottom half.
+- **A phone on its side:** your time and the bottom lines on the left; people on the right, starting level with "You"; then the ruler.
+- **Settings, Add and Edit** are up to 480 wide, at the left under your time, and never cross the fold. "Discard changes?" keeps to the same side, or to the top half on a table.
+- **"Who's it for?"** is a panel 400 wide at the bottom left, so the ruler stays full height. On a phone on its side or a half-folded book it keeps to its own half, so it never covers people's names. On a table it stays in the bottom half.
+- **"Back to now"** sits on the last line, right of the icons.
+- **The one-time hint** goes at the end of the list.
+- On a short screen, such as an iPhone Duo on its side, "Remove Mum" moves up to 8 under the awake hours, or it would be just out of sight.
+
+On an iPhone on its side, the ruler reaches the corner that opens Control Center. The first drag from there moves time; a second one opens Control Center.
+
+## Screen readers and keyboards
+
+- A person is read as one button: "Priya, asleep, Thu, 5:02 am". "Asleep" is always said, never shown by fading alone.
+- Your time is "Your time, 15:33", and awake hours are "Wakes up, 7:00 am". On the 12-hour clock, "am" or "pm" is a button of its own.
+- Everything that can be tapped can be reached with Tab. An outline 2 thick, in the text colour, shows where you are. It appears only when you're using the keyboard.
 
 ## Positions
 
@@ -417,20 +442,26 @@ The awake bar has square corners and a line 1 thick along its top and bottom, so
 
 **Widgets:** 376 × 176, 376 × 96 and 176 × 176, corner radius 28, 20 inside top and bottom, 22 at the sides. Names 15, times 34; the small widget's time is 56. Android decides the final size, so treat these as proportions.
 
-## Not drawn yet
+## Not drawn, but decided
 
-These came up while writing the plan. Each has a proposed answer, to check on screen during the build.
+These came up while writing the plan and were settled on screen during the build.
 
-| Case | Proposal |
+| Case | Decision |
 |---|---|
-| 12-hour clock outside Today | Awake hours and the share card: the same small "am" or "pm" after the time. City list and widgets: "4:05 pm" on one line |
-| Phones narrower than 360 | 12-hour, GMT offsets and "+10 h 55 min" all fit at 360, with about 10 to spare beside your time. Below that, or with larger system text, the distance moves up to the end of the top line |
+| 12-hour clock outside Today | Awake hours: the same small "am" or "pm" after the time. City list: "4:05 pm" on one line |
+| Phones narrower than 360 | Everything fits at 360. Below that, or with larger system text, the distance goes under your time |
 | More people than fit | The list scrolls between the header and the bottom line; the ruler stays put |
 | Long names | One line, cut with "…"; "asleep", "just up", "bed soon" and the weekday always stay visible |
 | One-time hint beside a long name, or with larger text | When it doesn't fit beside who counts, it goes to the end of the list, set to the left |
-| Larger text on the share screen, "Who's it for?" and first open | The rules in "Larger text"; the picture itself never changes size |
-| "Who's it for?" on a large screen | A panel 400 wide at the bottom left, so the ruler stays full height. On a phone on its side or a half-folded book, it keeps to its own half, so it never covers people's names |
-| Going back from Add or Edit with changes | Ask "Discard changes?" only if something was changed |
+| Larger text on "Who's it for?" and first open | The rules in "Larger text" |
+| Going back from Add or Edit with changes | Ask "Discard changes?" only if something was changed. Tapping outside the question keeps editing |
+
+## Not built yet
+
+| Case | Proposal |
+|---|---|
+| 12-hour clock on the share card and widgets | Share card: the same small "am" or "pm" after the time. Widgets: "4:05 pm" on one line |
+| Larger text on the share screen | The rules in "Larger text"; the picture itself never changes size |
 | Android widgets in dark mode | As the iPhone's Dark: near-black, with the accent in your own time |
 
 ## Left for later

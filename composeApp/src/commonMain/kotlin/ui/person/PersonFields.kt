@@ -42,6 +42,7 @@ import ui.component.TouchTarget
 import ui.component.UnderlinedText
 import ui.component.fieldLabelStyle
 import ui.component.fieldLine
+import ui.component.focusOutline
 import ui.keepAboveKeyboard
 import ui.theme.Faded
 import ui.theme.TwilightColors
@@ -133,6 +134,7 @@ internal fun PickedCity(city: City, time: String, colors: TwilightColors, onChan
         Column(
             Modifier
                 .fillMaxWidth()
+                .focusOutline({ colors.text }, inset = 4.dp)
                 .clickable(role = Role.Button, onClick = onChange)
                 .padding(start = Edge, top = 10.dp, end = Edge)
         ) {
@@ -173,6 +175,7 @@ private fun isChangeBeside(city: String, width: Dp, cityStyle: TextStyle, change
 internal fun CityRow(city: City, time: String, colors: TwilightColors, onClick: () -> Unit) = Row(
     modifier = Modifier
         .fillMaxWidth()
+        .focusOutline({ colors.text }, inset = 4.dp)
         .clickable(role = Role.Button, onClick = onClick)
         .heightIn(min = 60.dp)
         .padding(horizontal = Edge, vertical = 6.dp),

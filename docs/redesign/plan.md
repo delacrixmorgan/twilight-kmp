@@ -224,8 +224,8 @@ The app still shows cities by default until phase 5, so choose names in Settings
   - Voice Control and Switch Control can reach everything; typing a time is the way round the ruler.
   - With animations turned off, jump instead of gliding, and change the background only when the ruler stops.
 - **iOS:** status bar colour, swipe back, haptics, and the ruler against the Control Center edge.
-- **Web:** mouse drag and wheel on the ruler, keyboard, Back and refresh, and the size of the download.
-- Go through the rest of "Not drawn yet" in `design.md`, and update it with what was decided.
+- **Web:** mouse drag and wheel on the ruler, keyboard, Back and refresh, and the size of the download. That's 4.9 MB if the host compresses `.wasm` files and 14.3 MB if it doesn't, so check the host before release.
+- Go through the rest of "Not drawn yet" in `design.md`, and update it with what was decided. Done: it's now "Not drawn, but decided", and what's left for phases 7 and 8 is under "Not built yet".
 
 **Done when:** each platform has been run and looked at in both themes, and all tests pass on Android, iOS and web.
 

@@ -10,12 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.ui.MotionDurationScale
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import ui.component.TimeRulerState
+import ui.areAnimationsOff
 import ui.theme.Faded
 import ui.theme.TrailingBackground
 import ui.theme.TwilightColors
@@ -49,9 +48,9 @@ fun rememberTodayColors(isDark: Boolean, zone: TimeZone, ruler: TimeRulerState):
         if (isDark) {
             snapshotFlow { minuteOfDay() }.collect { colors.palette = darkColors(it) }
         } else {
-            val animationsOff = currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f
             var background = withFrameMillis { TrailingBackground.at(minuteOfDay(), it) }
             while (true) {
+                val animationsOff = areAnimationsOff()
                 withFrameMillis {
                     background = background.next(minuteOfDay(), it, ruler.isMoving, animationsOff)
                     if (background.color != colors.palette.background) colors.palette = lightColors(background.color)

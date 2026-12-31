@@ -1,3 +1,4 @@
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -22,6 +23,12 @@ expect fun randomUUID(): String
 expect fun getVersionCode(): String
 
 expect fun getVersionName(): String
+
+/** Firmer than [HapticFeedbackType.SegmentFrequentTick], so the two can be told apart. */
+expect val firmTick: HapticFeedbackType
+
+/** What one notch of a mouse wheel scrolls by. */
+expect val wheelNotch: Float
 
 /** What makes a line shorter than the font's own height: Android only does that while trimming, and Skia only while not. */
 expect val shortLineTrim: LineHeightStyle.Trim

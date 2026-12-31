@@ -45,6 +45,8 @@ import ui.component.TypedAwakeHours
 import ui.component.bottomEdge
 import ui.component.fadeOutAbove
 import ui.component.fadeOutBelow
+import ui.component.focusOutline
+import ui.formMargins
 import ui.theme.LocalTwilightColors
 import ui.theme.TwilightColors
 import ui.theme.twilightTextStyle
@@ -67,7 +69,7 @@ fun SettingsScreen(state: SettingsUiState, onAction: (SettingsAction) -> Unit, o
     val focusManager = LocalFocusManager.current
     ClearFocusOnKeyboardHidden()
 
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .pointerInput(focusManager) { detectTapGestures { focusManager.clearFocus() } }
@@ -77,44 +79,48 @@ fun SettingsScreen(state: SettingsUiState, onAction: (SettingsAction) -> Unit, o
             )
             .imePadding()
     ) {
-        BackRow(colors, onBack = {
-            // A time that's still being typed counts too.
-            val hours = typedHours.finish(state.awakeHours)
-            if (hours != state.awakeHours) onAction(SettingsAction.OnHoursChanged(hours))
-            onBack()
-        })
-        BoxWithConstraints(Modifier.weight(1f)) {
-            val height = maxHeight
-            val scrollState = rememberScrollState()
-            ClearOfFades {
-                Column(
-                    Modifier
-                        .fadeOutAbove { scrollState.canScrollBackward }
-                        .fadeOutBelow { scrollState.canScrollForward }
-                        .verticalScroll(scrollState)
-                        .heightIn(min = height)
-                        .padding(bottom = bottomEdge(30.dp))
-                ) {
-                    ScreenTitle("Settings", colors)
-                    AwakeHoursPicker(
-                        hours = state.awakeHours,
-                        typed = typedHours,
-                        is24Hour = state.is24Hour,
-                        labels = YourHours,
-                        colors = colors,
-                        onChange = { onAction(SettingsAction.OnHoursChanged(it)) },
-                        modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
-                    )
-                    Choices(state, colors, onAction)
-                    Links(colors, Modifier.padding(top = 28.dp))
-                    // The version is at the bottom, or after the rest when that takes up more than the screen.
-                    Spacer(Modifier.weight(1f))
-                    BasicText(
-                        text = state.version,
-                        modifier = Modifier.padding(start = Edge, top = 28.dp, end = Edge),
-                        style = twilightTextStyle(14),
-                        color = { colors.text },
-                    )
+        val margins = formMargins(maxWidth)
+        Column(Modifier.fillMaxSize()) {
+            BackRow(colors, Modifier.padding(margins), onBack = {
+                // A time that's still being typed counts too.
+                val hours = typedHours.finish(state.awakeHours)
+                if (hours != state.awakeHours) onAction(SettingsAction.OnHoursChanged(hours))
+                onBack()
+            })
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val height = maxHeight
+                val scrollState = rememberScrollState()
+                ClearOfFades {
+                    Column(
+                        Modifier
+                            .fadeOutAbove { scrollState.canScrollBackward }
+                            .fadeOutBelow { scrollState.canScrollForward }
+                            .verticalScroll(scrollState)
+                            .heightIn(min = height)
+                            .padding(margins)
+                            .padding(bottom = bottomEdge(30.dp))
+                    ) {
+                        ScreenTitle("Settings", colors)
+                        AwakeHoursPicker(
+                            hours = state.awakeHours,
+                            typed = typedHours,
+                            is24Hour = state.is24Hour,
+                            labels = YourHours,
+                            colors = colors,
+                            onChange = { onAction(SettingsAction.OnHoursChanged(it)) },
+                            modifier = Modifier.padding(top = 20.dp, bottom = 20.dp),
+                        )
+                        Choices(state, colors, onAction)
+                        Links(colors, Modifier.padding(top = 28.dp))
+                        // The version is at the bottom, or after the rest when that takes up more than the screen.
+                        Spacer(Modifier.weight(1f))
+                        BasicText(
+                            text = state.version,
+                            modifier = Modifier.padding(start = Edge, top = 28.dp, end = Edge),
+                            style = twilightTextStyle(14),
+                            color = { colors.text },
+                        )
+                    }
                 }
             }
         }
@@ -159,6 +165,7 @@ private fun Links(colors: TwilightColors, modifier: Modifier) = Column(modifier)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .focusOutline({ colors.text }, inset = 4.dp)
                 .clickable(role = Role.Button) {
                     // Without an app for it, such as one for email, Android throws this.
                     try {

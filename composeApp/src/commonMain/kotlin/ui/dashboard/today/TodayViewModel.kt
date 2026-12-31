@@ -279,7 +279,10 @@ data class PersonRow(
     val isAsleep: Boolean,
     val time: TimeText,
     val offset: String?,
-)
+) {
+    /** All of it in one go, for a screen reader. It starts with the name, which is also what to say to tap it. */
+    val spoken get() = listOfNotNull("$name$words", time.toString(), offset).joinToString()
+}
 
 sealed interface TodayAction {
     /** The ruler reached another minute on its way somewhere. */

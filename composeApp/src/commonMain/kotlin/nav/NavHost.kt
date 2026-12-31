@@ -1,5 +1,8 @@
 package nav
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,6 +15,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import androidx.navigation3.ui.defaultPopTransitionSpec
+import androidx.navigation3.ui.defaultTransitionSpec
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import ui.dashboard.settings.SettingsScreen
@@ -20,6 +25,7 @@ import ui.dashboard.today.TodayScreen
 import ui.dashboard.today.TodayViewModel
 import ui.person.PersonScreen
 import ui.person.PersonViewModel
+import ui.rememberAnimationsOff
 import ui.theme.LocalTwilightColors
 
 /**
@@ -39,9 +45,15 @@ fun TwilightNavHost(
     val currentOnDarkBarIconsChange by rememberUpdatedState(onDarkBarIconsChange)
     LaunchedEffect(hasDarkText) { currentOnDarkBarIconsChange(hasDarkText) }
 
+    val animationsOff = rememberAnimationsOff()
+    val noTransition = ContentTransform(EnterTransition.None, ExitTransition.None)
+    val open = defaultTransitionSpec<Routes>()
+    val goBack = defaultPopTransitionSpec<Routes>()
     NavDisplay(
         backStack = backStack.screens,
         onBack = backStack::goBack,
+        transitionSpec = { if (animationsOff) noTransition else open() },
+        popTransitionSpec = { if (animationsOff) noTransition else goBack() },
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),

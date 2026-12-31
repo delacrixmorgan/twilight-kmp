@@ -4,7 +4,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +40,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
@@ -51,20 +51,33 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import data.daylight.SharedLine
 import kotlinx.coroutines.launch
-import ui.component.Edge
+import ui.VerticalFold
 import ui.component.RESTING_SCALE
 import ui.component.TimeRuler
 import ui.component.TimeRulerState
 import ui.component.TimeRulerWidth
+import ui.component.TouchTarget
 import ui.component.TypedTime
 import ui.component.ZOOMED_OUT_SCALE
+import ui.component.bottomEdge
+import ui.verticalFold
 import ui.who.WhoItsForSheet
 import ui.who.WhoItsForSheetState
 import ui.who.rememberWhoItsForSheetState
+import ui.windowPosture
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
 private val PanelWidth = 400.dp
+
+/** The text of the second column starts at least this far after the fold. */
+private val ColumnAfterFold = 24.dp
+
+/** What the ruler has under it, before the button or the end of the screen. */
+private val RulerEnd = 24.dp
+
+/** Half folded, your time in one half may only make the times in the other larger if a few people still fit. */
+private const val RoomForPeople = 240f
 
 /** The list goes on until just behind the sheet, and the ruler ends 14 above it. */
 private val SheetOverlap = 10.dp
@@ -107,7 +120,6 @@ fun TodayScreen(
     var wasChoosingWho by remember { mutableStateOf(false) }
     LaunchedEffect(isChoosingWho) {
         currentOnAction(if (isChoosingWho) TodayAction.OnWhoOpened else TodayAction.OnWhoClosed)
-        ruler.restingScale = if (isChoosingWho) ZOOMED_OUT_SCALE else RESTING_SCALE
         if (wasChoosingWho && !isChoosingWho) whoFocus.requestFocus()
         wasChoosingWho = isChoosingWho
     }
@@ -162,9 +174,14 @@ fun TodayScreen(
                 .onGloballyPositioned { bounds = it.boundsInWindow() }
         ) {
             val layout = rememberTodayLayout(bounds)
+            val fold = verticalFold(windowPosture().hinges, bounds, LocalDensity.current.density)
+            val hasShortRuler = layout == TodayLayout.Compact || layout == TodayLayout.Wide(isHeightCompact = true)
+            LaunchedEffect(isChoosingWho, hasShortRuler) {
+                ruler.restingScale = if (isChoosingWho && hasShortRuler) ZOOMED_OUT_SCALE else RESTING_SCALE
+            }
             when (layout) {
                 TodayLayout.Compact -> today.OnePane(sheet)
-                is TodayLayout.Wide -> if (layout.isHeightCompact) today.SideBySide() else today.OnePane()
+                is TodayLayout.Wide -> if (layout.isHeightCompact) today.SideBySide() else today.Large(fold)
                 is TodayLayout.Book -> today.Book(layout)
                 is TodayLayout.Tabletop -> today.Tabletop(layout)
             }
@@ -179,7 +196,7 @@ fun TodayScreen(
                 onEveryoneClick = { onAction(TodayAction.OnEveryoneTicked) },
                 onPersonClick = { onAction(TodayAction.OnPersonTicked(it)) },
                 onClose = onCloseWho,
-                modifier = if (isPanel) Modifier.panelWidth(layout).align(Alignment.BottomStart) else Modifier,
+                modifier = if (isPanel) Modifier.panelSize(layout, fold).align(Alignment.BottomStart) else Modifier,
             )
         }
     }
@@ -202,113 +219,181 @@ private class Today(
 )
 
 /**
- * A portrait phone. Anything wider has the list in columns.
+ * A portrait phone.
  *
  * @param sheet what to stay above, if it covers the full width
  */
 @Composable
-private fun Today.OnePane(sheet: WhoItsForSheetState? = null) = BottomPane(sheet) { bottom, width ->
-    Header(width, lineEndsBefore = TimeRulerWidth)
-    Box(Modifier.weight(1f)) {
-        PeopleOrFirstOpen(bottom, Modifier.padding(end = TimeRulerWidth))
-        Ruler(Modifier.align(Alignment.TopEnd))
+private fun Today.OnePane(sheet: WhoItsForSheetState) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val width = maxWidth
+    val bottom = rememberBottomLayout(state, width)
+    Column(Modifier.fillMaxSize()) {
+        Header(width, lineEndsBefore = TimeRulerWidth)
+        Box(Modifier.weight(1f)) {
+            PeopleOrFirstOpen(hasOwnHint = !bottom.isHintBeside, modifier = Modifier.padding(end = TimeRulerWidth))
+            Ruler(Modifier.align(Alignment.TopEnd))
+        }
+        Bottom(
+            layout = bottom,
+            // It's all behind the sheet when that's open, where a screen reader shouldn't find it.
+            modifier = Modifier.growBehind(sheet).then(if (isChoosingWho) Modifier.clearAndSetSemantics {} else Modifier),
+        )
     }
+    if (!isChoosingWho) TodayUnderRuler(state, colors, bottom, backToNow)
+}
+
+/** Unfolded, a tablet or a computer: the ruler has the right side to itself, from top to bottom. */
+@Composable
+private fun Today.Large(fold: VerticalFold?) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val half = maxWidth / 2
+    val width = maxWidth
+    val sizes = rememberTodaySizes(width = fold?.start ?: half, mostTimeHeight(maxHeight), state.is24Hour)
+    val rulerColumn = rulerColumn()
+    // Your time and the first column of people stay before the fold, and the second starts after it.
+    val middle = if (fold != null) {
+        maxOf((fold.start + fold.end) / 2, fold.end - ColumnAfterFold)
+    } else {
+        middleWithoutFold(half, width - rulerColumn.forRuler, LocalDensity.current.fontScale.coerceAtLeast(1f))
+    }
+    val bottom = rememberBottomLayout(state, width, sizes.edge, rulerColumn = rulerColumn.forButton)
+    Column(Modifier.fillMaxSize()) {
+        Header(width - rulerColumn.forRuler, sizes, lineEndsBefore = rulerColumn.forRuler)
+        PeopleOrFirstOpen(
+            hasOwnHint = true,
+            sizes = sizes,
+            middle = middle,
+            modifier = Modifier.weight(1f).padding(end = rulerColumn.forRuler),
+        )
+        Bottom(bottom)
+    }
+    Ruler(Modifier.align(Alignment.TopEnd).padding(top = 12.dp, bottom = lastLineEdge + TouchTarget + 6.dp))
+    BackToNowBesideIcons(state, colors, bottom, backToNow)
 }
 
 /** A phone on its side: too short for the list under the header. */
 @Composable
-private fun Today.SideBySide() = Row(Modifier.fillMaxSize()) {
-    Box(Modifier.weight(1f)) {
-        BottomPane { _, width ->
-            Header(width)
-            Spacer(Modifier.weight(1f))
+private fun Today.SideBySide() = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val half = maxWidth / 2
+    val bottom = rememberBottomLayout(state, half)
+    Row(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize()) {
+                Header(half)
+                Spacer(Modifier.weight(1f))
+                Bottom(bottom)
+            }
+            TodayUnderRuler(state, colors, bottom, backToNow)
         }
-    }
-    Box(Modifier.weight(1f)) {
-        PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true), Modifier.padding(end = TimeRulerWidth))
-        Ruler(Modifier.align(Alignment.TopEnd))
+        PeopleBesideRuler(Modifier.weight(1f), hasOwnHint = !bottom.isHintBeside)
     }
 }
 
+/** Half folded like a book: people on the left, and what you do on the right. */
 @Composable
-private fun Today.Book(layout: TodayLayout.Book) = Row(Modifier.fillMaxSize()) {
-    BoxWithConstraints(Modifier.width(layout.startPaneWidth)) {
-        val width = maxWidth
-        Column {
-            Header(width)
-            Box(Modifier.weight(1f)) { PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true)) }
+private fun Today.Book(layout: TodayLayout.Book) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val sizes = rememberTodaySizes(layout.startPaneWidth, mostTimeHeight(maxHeight), state.is24Hour)
+    Row(Modifier.fillMaxSize()) {
+        Column(Modifier.width(layout.startPaneWidth)) {
+            Header(layout.startPaneWidth, sizes)
+            PeopleOrFirstOpen(hasOwnHint = true, sizes = sizes, reachesBottom = true, modifier = Modifier.weight(1f))
         }
-    }
-    Spacer(Modifier.width(layout.hingeWidth))
-    Box(Modifier.weight(1f)) {
-        BottomPane { _, _ ->
-            Box(Modifier.weight(1f).fillMaxWidth()) { Ruler(Modifier.align(Alignment.TopEnd)) }
+        Spacer(Modifier.width(layout.hingeWidth))
+        BoxWithConstraints(Modifier.weight(1f)) {
+            val bottom = rememberBottomLayout(state, maxWidth)
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Ruler(Modifier.align(Alignment.TopEnd).padding(top = 12.dp))
+                }
+                Bottom(bottom)
+            }
+            // The other half already has the hint.
+            if (state.isAwayFromNow) TodayUnderRuler(state, colors, bottom, backToNow)
         }
     }
 }
 
+/** Half folded on a table: your time stands up, and people and the ruler lie flat. */
 @Composable
 private fun Today.Tabletop(layout: TodayLayout.Tabletop) = Column(Modifier.fillMaxSize()) {
-    Box(Modifier.height(layout.topPaneHeight)) {
-        BottomPane { _, width ->
-            Header(width)
+    BoxWithConstraints(Modifier.height(layout.topPaneHeight).fillMaxWidth()) {
+        val width = maxWidth
+        val bottom = rememberBottomLayout(state, width, rulerColumn = rulerColumn().forButton, isAboveFold = true)
+        val sizes = rememberTodaySizes(width, layout.topPaneHeight.value - besidesTimeHeight(bottom), state.is24Hour)
+        val aligned = bottom.copy(edge = sizes.edge)
+        Column(Modifier.fillMaxSize()) {
+            Header(width, sizes)
             Spacer(Modifier.weight(1f))
+            Bottom(aligned)
         }
+        BackToNowBesideIcons(state, colors, aligned, backToNow)
     }
     Spacer(Modifier.height(layout.hingeHeight))
-    Box(Modifier.weight(1f)) {
-        PeopleOrFirstOpen(BottomLayout(isStacked = false, isHintBeside = true), Modifier.padding(end = TimeRulerWidth))
-        Ruler(Modifier.align(Alignment.TopEnd))
+    BoxWithConstraints(Modifier.weight(1f)) {
+        // As large as in the other half, if that's what your time is there.
+        val sizes = rememberTodaySizes(maxWidth, maxHeight.value - RoomForPeople, state.is24Hour)
+        PeopleBesideRuler(Modifier.fillMaxSize(), hasOwnHint = true, sizes = sizes, middle = maxWidth / 2)
     }
 }
 
-/** A pane with the bottom lines and icons in it, under the [content]. */
+/** The list and the ruler where nothing's under them, down to the bottom of the screen. */
 @Composable
-private fun Today.BottomPane(
-    sheet: WhoItsForSheetState? = null,
-    content: @Composable ColumnScope.(BottomLayout, width: Dp) -> Unit,
-) =
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val width = maxWidth
-        val bottom = rememberBottomLayout(state, width)
-        Column(Modifier.fillMaxSize()) {
-            content(bottom, width)
-            TodayBottom(
-                state = state,
-                colors = colors,
-                layout = bottom,
-                onSharedClick = { tap ->
-                    when (tap) {
-                        SharedLine.Tap.BackToNow -> backToNow()
-                        is SharedLine.Tap.GoTo -> glideTo(tap.moment)
-                    }
-                },
-                onBackToNow = backToNow,
-                onUndo = undo,
-                onOpenWho = openWho,
-                onOpenSettings = openSettings,
-                onAdd = { openPerson(null) },
-                whoFocus = whoFocus,
-                modifier = when {
-                    sheet == null -> Modifier
-                    // It's all behind the sheet, where a screen reader shouldn't find it.
-                    isChoosingWho -> Modifier.growBehind(sheet).clearAndSetSemantics {}
-                    else -> Modifier.growBehind(sheet)
-                },
-            )
-        }
-        if (!isChoosingWho) TodayUnderRuler(state, colors, bottom, backToNow)
-    }
+private fun Today.PeopleBesideRuler(
+    modifier: Modifier,
+    hasOwnHint: Boolean,
+    sizes: TodaySizes = TodaySizes.Phone,
+    middle: Dp? = null,
+) = Box(modifier.fillMaxHeight()) {
+    PeopleOrFirstOpen(
+        // Level with "You" beside it.
+        startsAt = 4.dp,
+        hasOwnHint = hasOwnHint,
+        sizes = sizes,
+        middle = middle,
+        reachesBottom = true,
+        modifier = Modifier.padding(end = TimeRulerWidth),
+    )
+    Ruler(Modifier.align(Alignment.TopEnd).padding(bottom = (bottomEdge(RulerEnd) - RulerEnd).coerceAtLeast(0.dp)))
+}
 
-/** Where the list is beside the header, a panel wider than the header's half would cut into people's names. */
-private fun Modifier.panelWidth(todayLayout: TodayLayout) = layout { measurable, constraints ->
+@Composable
+private fun Today.Bottom(layout: BottomLayout, modifier: Modifier = Modifier) = TodayBottom(
+    state = state,
+    colors = colors,
+    layout = layout,
+    onSharedClick = { tap ->
+        when (tap) {
+            SharedLine.Tap.BackToNow -> backToNow()
+            is SharedLine.Tap.GoTo -> glideTo(tap.moment)
+        }
+    },
+    onBackToNow = backToNow,
+    onUndo = undo,
+    onOpenWho = openWho,
+    onOpenSettings = openSettings,
+    onAdd = { openPerson(null) },
+    whoFocus = whoFocus,
+    modifier = modifier,
+)
+
+/**
+ * Keeps the panel to its own side of a fold. Where the list is beside the header, one wider than the
+ * header's half would cut into people's names.
+ */
+private fun Modifier.panelSize(todayLayout: TodayLayout, fold: VerticalFold?) = layout { measurable, constraints ->
     val room = when (todayLayout) {
         is TodayLayout.Book -> todayLayout.startPaneWidth.roundToPx()
         is TodayLayout.Wide if todayLayout.isHeightCompact -> constraints.maxWidth / 2
-        else -> constraints.maxWidth
+        else -> fold?.start?.roundToPx() ?: constraints.maxWidth
     }
-    val width = minOf(PanelWidth.roundToPx(), room)
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+    // Beside the list, all of the header goes behind it. A bit of a button sticking out looks broken.
+    val coversHalf = todayLayout is TodayLayout.Wide && todayLayout.isHeightCompact
+    val width = if (coversHalf) room else minOf(PanelWidth.roundToPx(), room)
+    val height = if (todayLayout is TodayLayout.Tabletop) {
+        constraints.maxHeight - (todayLayout.topPaneHeight + todayLayout.hingeHeight).roundToPx()
+    } else {
+        constraints.maxHeight
+    }
+    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width, minHeight = height, maxHeight = height))
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
@@ -321,27 +406,56 @@ private fun Modifier.growBehind(sheet: WhoItsForSheetState) = layout { measurabl
 }
 
 @Composable
-private fun Today.Header(width: Dp, lineEndsBefore: Dp = 0.dp) = TodayHeader(
+private fun Today.Header(width: Dp, sizes: TodaySizes = TodaySizes.Phone, lineEndsBefore: Dp = 0.dp) = TodayHeader(
     state = state,
     colors = colors,
     typedTime = typedTime,
     width = width,
     goTo = ruler::jumpTo,
+    sizes = sizes,
     lineEndsBefore = lineEndsBefore,
 )
 
+/**
+ * @param hasOwnHint the one-time hint goes at the end of the list, and not under the ruler
+ * @param reachesBottom there's nothing under it but the edge of the screen
+ */
 @Composable
-private fun Today.PeopleOrFirstOpen(bottom: BottomLayout, modifier: Modifier = Modifier) =
-    Box(modifier.fillMaxSize().padding(bottom = 8.dp)) {
-        if (state.people.isEmpty()) {
-            FirstOpen(colors, onAdd = { openPerson(null) })
-        } else {
-            TodayPeople(state.people, colors, onClick = openPerson, fadesOut = !isChoosingWho)
-            if (state.showsHint && !bottom.isHintBeside && !isChoosingWho) {
-                WideHint(colors, Modifier.align(Alignment.BottomStart).padding(start = Edge, bottom = 18.dp))
-            }
+private fun Today.PeopleOrFirstOpen(
+    hasOwnHint: Boolean,
+    modifier: Modifier = Modifier,
+    sizes: TodaySizes = TodaySizes.Phone,
+    middle: Dp? = null,
+    startsAt: Dp = if (sizes.isLarge) 20.dp else 12.dp,
+    reachesBottom: Boolean = false,
+) = Box(modifier.fillMaxSize().padding(bottom = 8.dp)) {
+    if (state.people.isEmpty()) {
+        FirstOpen(colors, sizes.edge, onAdd = { openPerson(null) })
+    } else {
+        TodayPeople(
+            people = state.people,
+            colors = colors,
+            sizes = sizes,
+            middle = middle,
+            onClick = openPerson,
+            startsAt = startsAt,
+            endsAt = if (reachesBottom) bottomEdge(8.dp) else 0.dp,
+            fadesOut = !isChoosingWho,
+        )
+        if (state.showsHint && hasOwnHint && !isChoosingWho) {
+            WideHint(
+                colors = colors,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(
+                        start = sizes.edge,
+                        end = 16.dp,
+                        bottom = if (reachesBottom) bottomEdge(18.dp) else 18.dp,
+                    ),
+            )
         }
     }
+}
 
 @Composable
 private fun Today.Ruler(modifier: Modifier) {
@@ -353,7 +467,7 @@ private fun Today.Ruler(modifier: Modifier) {
         zone = state.zone,
         is24Hour = state.is24Hour,
         colors = { colors.palette },
-        modifier = modifier.padding(top = 4.dp, bottom = 24.dp).width(TimeRulerWidth).fillMaxHeight(),
+        modifier = modifier.padding(top = 4.dp, bottom = RulerEnd).width(TimeRulerWidth).fillMaxHeight(),
         onPress = {
             typedTime.discard()
             focusManager.clearFocus()

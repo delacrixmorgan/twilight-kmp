@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -54,10 +55,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.times
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
@@ -76,9 +79,12 @@ import ui.component.UnderlinedText
 import ui.component.bottomEdge
 import ui.component.fadeOutAbove
 import ui.component.fadeOutBelow
+import ui.component.focusOutline
+import ui.formMargins
 import ui.theme.LocalTwilightColors
 import ui.theme.TwilightColors
 import ui.theme.twilightTextStyle
+import ui.windowPosture
 
 private val TheirHours = AwakeHoursLabels("Usually awake", wakesUp = "Wakes up", goesToSleep = "Goes to sleep")
 
@@ -87,6 +93,9 @@ private const val CITY_INDEX = 2
 
 /** With less than this left above the keyboard, what you're typing needs the room more than the button. */
 private val RoomForButton = 400.dp
+
+/** On anything shorter, such as an iPhone Duo on its side, "Remove" would be just out of sight. */
+private val RoomForGapAboveRemove = 528.dp
 
 /** Adds someone, or edits them. */
 @Composable
@@ -147,12 +156,14 @@ fun PersonScreen(
             )
     ) {
         val showsButton = state.canSave && (!isKeyboardShown || maxHeight - keyboardHeight >= RoomForButton)
+        val margins = formMargins(maxWidth)
         Column(Modifier.fillMaxSize()) {
-            BackRow(colors, ::goBack)
+            BackRow(colors, Modifier.padding(margins), ::goBack)
             Form(
                 state = state,
                 colors = colors,
                 typedHours = typedHours,
+                margins = margins,
                 bottomPadding = if (showsButton) 8.dp else bottomEdge(24.dp),
                 onAction = onAction,
                 modifier = Modifier.weight(1f),
@@ -171,6 +182,7 @@ fun PersonScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(margins)
                         .padding(
                             start = Edge,
                             top = 16.dp,
@@ -201,6 +213,7 @@ private fun Form(
     state: PersonUiState,
     colors: TwilightColors,
     typedHours: TypedAwakeHours,
+    margins: PaddingValues,
     bottomPadding: Dp,
     onAction: (PersonAction) -> Unit,
     modifier: Modifier,
@@ -220,7 +233,11 @@ private fun Form(
                 .fadeOutAbove { listState.canScrollBackward }
                 .fadeOutBelow { listState.canScrollForward },
             state = listState,
-            contentPadding = PaddingValues(bottom = bottomPadding),
+            contentPadding = PaddingValues(
+                start = margins.calculateLeftPadding(LayoutDirection.Ltr),
+                end = margins.calculateRightPadding(LayoutDirection.Ltr),
+                bottom = bottomPadding,
+            ),
         ) {
             item(key = "title") { ScreenTitle(state.title, colors) }
             item(key = "name") {
@@ -284,7 +301,10 @@ private fun Form(
                     )
                 }
                 state.removeLabel?.let { label ->
-                    item(key = "remove") { Remove(label, colors, onClick = { onAction(PersonAction.OnRemove) }) }
+                    item(key = "remove") {
+                        val gap = if (this@BoxWithConstraints.maxHeight < RoomForGapAboveRemove) 8.dp else 50.dp
+                        Remove(label, colors, Modifier.padding(top = gap), onClick = { onAction(PersonAction.OnRemove) })
+                    }
                 }
             }
         }
@@ -310,9 +330,9 @@ private fun LazyListScope.cities(state: PersonUiState, colors: TwilightColors, o
 }
 
 @Composable
-private fun Remove(label: String, colors: TwilightColors, onClick: () -> Unit) = Box(
-    modifier = Modifier
-        .padding(top = 50.dp)
+private fun Remove(label: String, colors: TwilightColors, modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier = modifier
+        .focusOutline({ colors.text }, inset = 4.dp)
         .clickable(role = Role.Button, onClick = onClick)
         .heightIn(min = TouchTarget)
         .padding(horizontal = Edge),
@@ -322,35 +342,55 @@ private fun Remove(label: String, colors: TwilightColors, onClick: () -> Unit) =
 }
 
 @Composable
-private fun DiscardDialog(colors: TwilightColors, onDiscard: () -> Unit, onKeepEditing: () -> Unit) =
-    Dialog(onDismissRequest = onKeepEditing) {
-        val shape = RoundedCornerShape(28.dp)
-        Column(
-            Modifier
-                .widthIn(max = 400.dp)
-                .background(colors.background, shape)
-                .border(1.dp, colors.text.copy(alpha = 0.7f), shape)
-                .padding(Edge)
+private fun DiscardDialog(colors: TwilightColors, onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
+    // In the middle of a screen that folds it would be on the fold.
+    val posture = windowPosture()
+    val isBesideFold = posture.hinges.any { it.isVertical }
+    val aboveFold = if (posture.isTabletop) {
+        with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 2).toDp() }
+    } else {
+        0.dp
+    }
+    Dialog(onDismissRequest = onKeepEditing, DialogProperties(usePlatformDefaultWidth = !isBesideFold)) {
+        BoxWithConstraints(
+            Modifier.pointerInput(onKeepEditing) { detectTapGestures { onKeepEditing() } }.padding(bottom = aboveFold)
         ) {
-            BasicText(
-                text = "Discard changes?",
-                modifier = Modifier.padding(bottom = 28.dp).semantics { heading() },
-                style = twilightTextStyle(26, letterSpacing = -0.02),
-                color = { colors.text },
-            )
-            val style = twilightTextStyle(17, FontWeight.SemiBold)
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier.clickable(role = Role.Button, onClick = onDiscard).heightIn(min = TouchTarget),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    UnderlinedText("Discard", twilightTextStyle(17, FontWeight.Medium), { colors })
-                }
-                FilledButton("Keep editing", style, TouchTarget, 20.dp, { colors }, onKeepEditing)
-            }
+            val margins = if (isBesideFold) formMargins(maxWidth) else PaddingValues()
+            Discard(colors, onDiscard, onKeepEditing, Modifier.padding(margins))
         }
     }
+}
+
+@Composable
+private fun Discard(colors: TwilightColors, onDiscard: () -> Unit, onKeepEditing: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        modifier
+            .widthIn(max = 400.dp)
+            .pointerInput(Unit) { detectTapGestures {} }
+            .background(colors.background, shape)
+            .border(1.dp, colors.text.copy(alpha = 0.7f), shape)
+            .padding(Edge)
+    ) {
+        BasicText(
+            text = "Discard changes?",
+            modifier = Modifier.padding(bottom = 28.dp).semantics { heading() },
+            style = twilightTextStyle(26, letterSpacing = -0.02),
+            color = { colors.text },
+        )
+        val style = twilightTextStyle(17, FontWeight.SemiBold)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.focusOutline({ colors.text }).clickable(role = Role.Button, onClick = onDiscard).heightIn(min = TouchTarget),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                UnderlinedText("Discard", twilightTextStyle(17, FontWeight.Medium), { colors })
+            }
+            FilledButton("Keep editing", style, TouchTarget, 20.dp, { colors }, onKeepEditing)
+        }
+    }
+}

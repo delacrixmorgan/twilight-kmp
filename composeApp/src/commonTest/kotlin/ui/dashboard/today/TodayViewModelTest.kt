@@ -405,4 +405,11 @@ class TodayViewModelTest {
         assertNull(state.removedName)
         assertEquals(listOf("Aya", "Priya", "Lars", "Theo"), ticked)
     }
+
+    @Test
+    fun `Given someone asleep on another day When a screen reader says it Then it is one clean phrase`() {
+        val time = TimeText("5:02", HalfOfDay.Am)
+        assertEquals("Priya, asleep, Thu, 5:02 am", PersonRow("c", "Priya", ", asleep, Thu", true, time, null).spoken)
+        assertEquals("Mum, 5:02 am, GMT+11", PersonRow("a", "Mum", "", false, time, "GMT+11").spoken)
+    }
 }

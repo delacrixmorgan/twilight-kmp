@@ -50,6 +50,7 @@ import ui.component.IconAction
 import ui.component.TouchTarget
 import ui.component.UnderlinedText
 import ui.component.bottomEdge
+import ui.component.focusOutline
 import ui.component.iconSize
 import ui.component.iconTouchSize
 import ui.theme.twilightTextStyle
@@ -82,7 +83,18 @@ private fun buttonPadding(isStacked: Boolean) = if (isStacked) 16.dp else 18.dp
  * Otherwise they're beside the icons and the button.
  * @param isHintBeside the hint fits where "Back to now" will appear
  */
-internal data class BottomLayout(val isStacked: Boolean, val isHintBeside: Boolean)
+internal data class BottomLayout(
+    val isStacked: Boolean,
+    val isHintBeside: Boolean,
+    /** Where the lines start, from the left. */
+    val edge: Dp = Edge,
+    /** What's to the right of the icons. */
+    val iconsEdge: Dp = IconsEdge,
+    /** "Back to now" has a place of its own, at the right of the icons. */
+    val isButtonApart: Boolean = false,
+    /** It ends at a fold, and not at the bottom of the screen. */
+    val isAboveFold: Boolean = false,
+)
 
 /**
  * All in dp, and for the longest wording possible, so the arrangement never changes while time moves.
@@ -96,45 +108,84 @@ internal fun bottomLayout(width: Float, who: Float, button: Float, hint: Float, 
     return BottomLayout(isStacked, isHintBeside = !isStacked && hint <= besideWho)
 }
 
+/** @param rulerColumn what "Back to now" takes up at the right, where there's room for it beside the icons */
 @Composable
-internal fun rememberBottomLayout(state: TodayUiState, width: Dp): BottomLayout {
+internal fun rememberBottomLayout(
+    state: TodayUiState,
+    width: Dp,
+    edge: Dp = Edge,
+    rulerColumn: Dp? = null,
+    isAboveFold: Boolean = false,
+): BottomLayout {
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val who = whoStyle
     val button = buttonStyle
     val hint = hintStyle
-    val icons = iconsWidth(ICONS)
+    val iconsEdge = rulerColumn ?: IconsEdge
+    val icons = iconsWidth(ICONS) + iconsEdge
     val arrow = if (state.canChooseWho) ChooseIconGap + chooseIconSize else 0.dp
-    return remember(state.whoCounts, state.is24Hour, width, density, who, button, hint, icons, arrow) {
+    return remember(state.whoCounts, state.is24Hour, width, density, who, button, hint, icons, arrow, edge, isAboveFold) {
         with(density) {
             fun widthOf(text: String, style: TextStyle) =
                 textMeasurer.measure(text, style, softWrap = false).size.width.toDp()
 
-            val beside = (width - Edge - TextGap - icons).coerceAtLeast(0.dp)
+            val beside = (width - edge - TextGap - icons).coerceAtLeast(0.dp)
             val longest = if (state.is24Hour) "Awake Wed 00:00\u201300:00" else "Awake Wed 11:30 am\u201312:30 pm"
+            val sharedHeight = textMeasurer
+                .measure(longest, who, constraints = Constraints(maxWidth = beside.roundToPx()))
+                .size.height.toDp()
+            if (rulerColumn != null) {
+                return@remember BottomLayout(
+                    isStacked = sharedHeight > TouchTarget,
+                    isHintBeside = false,
+                    edge = edge,
+                    iconsEdge = iconsEdge,
+                    isButtonApart = true,
+                    isAboveFold = isAboveFold,
+                )
+            }
             bottomLayout(
                 width = width.value,
                 who = state.whoCounts?.let { widthOf(it, who) + arrow }?.value ?: 0f,
                 button = (widthOf(BACK_TO_NOW, button) + buttonPadding(isStacked = false) * 2).value,
                 hint = HintLines.maxOf { widthOf(it, hint) }.value,
-                sharedHeight = textMeasurer
-                    .measure(longest, who, constraints = Constraints(maxWidth = beside.roundToPx()))
-                    .size.height.toDp().value,
-            )
+                sharedHeight = sharedHeight.value,
+            ).copy(edge = edge, isAboveFold = isAboveFold)
         }
     }
 }
 
 @Composable
-private fun iconsWidth(count: Int): Dp = iconTouchSize * count + iconGap * (count - 1) + IconsEdge
+private fun iconsWidth(count: Int): Dp = iconTouchSize * count + iconGap * (count - 1)
 
 /** Icons keep the same distance as they grow, until they touch. */
 private val iconGap: Dp
     @Composable get() = (TouchTarget + IconGap - iconTouchSize).coerceAtLeast(0.dp)
 
 /** How far the bottom of the last line is from the bottom of the window. */
-private val lastLineEdge: Dp
-    @Composable get() = bottomEdge(26.dp)
+internal val lastLineEdge: Dp
+    @Composable get() = bottomEdge(LastLineEdge)
+private val LastLineEdge = 26.dp
+
+private val BottomLayout.lastLine: Dp
+    @Composable get() = if (isAboveFold) LastLineEdge else lastLineEdge
+
+/** How much of a pane with your time at its top and these lines at its bottom isn't for the time itself, in dp. */
+@Composable
+internal fun besidesTimeHeight(layout: BottomLayout): Float {
+    val line = with(LocalDensity.current) { (whoStyle.fontSize * 1.2).toDp() }
+    val sharedAndIcons = if (layout.isStacked) maxOf(line, TouchTarget) + IconGap + iconTouchSize else TouchTarget
+    val lines = maxOf(line, TouchTarget) + sharedAndIcons + LastLineEdge
+    val header = 24.dp + line + 4.dp + 12.dp + line + 31.dp
+    return (header + 8.dp + lines).value
+}
+
+/** On a large screen the ruler and "Back to now" have a column of their own at the right. */
+internal data class RulerColumn(val forRuler: Dp, val forButton: Dp)
+
+@Composable
+internal fun rulerColumn() = RulerColumn(forRuler = 120.dp, forButton = maxOf(160.dp, Edge + backToNowWidth() + 6.dp))
 
 /** The arrow is drawn at 20 where other icons are 24, and grows along with them. */
 private val chooseIconSize: Dp
@@ -156,20 +207,20 @@ internal fun TodayBottom(
     modifier: Modifier = Modifier,
 ) {
     val style = whoStyle
-    val hasButtonBeside = state.isAwayFromNow && !layout.isStacked
+    val hasButtonBeside = state.isAwayFromNow && !layout.isStacked && !layout.isButtonApart
 
     @Composable
     fun Who() = Box(
         Modifier.focusRequester(whoFocus).heightIn(min = TouchTarget),
         contentAlignment = if (layout.isStacked) Alignment.CenterStart else Alignment.BottomStart,
     ) {
-        val padding = Modifier.padding(start = Edge, end = Edge, bottom = if (layout.isStacked) 0.dp else 5.dp)
+        val padding = Modifier.padding(start = layout.edge, end = Edge, bottom = if (layout.isStacked) 0.dp else 5.dp)
         when {
             state.removedName != null -> Box(padding) {
                 Removed(state.removedName, colors, style, endsBefore = if (hasButtonBeside) TextGap + backToNowWidth() else 0.dp)
             }
             state.whoCounts == null -> {}
-            state.canChooseWho -> WhoCounts(state.whoCounts, colors, style, layout.isStacked, onOpenWho)
+            state.canChooseWho -> WhoCounts(state.whoCounts, colors, style, layout, onOpenWho)
             else -> BasicText(state.whoCounts, padding, style = style, color = { colors.palette.text })
         }
     }
@@ -178,24 +229,26 @@ internal fun TodayBottom(
     fun Shared(modifier: Modifier) {
         val tap = state.sharedLine?.tap
         if (state.removedName != null) {
-            BottomLine("Undo", colors, style, modifier, onUndo)
+            BottomLine("Undo", colors, style, layout.edge, modifier, onUndo)
         } else {
-            BottomLine(state.sharedLine?.text, colors, style, modifier, onClick = tap?.let { { onSharedClick(it) } })
+            BottomLine(state.sharedLine?.text, colors, style, layout.edge, modifier, onClick = tap?.let { { onSharedClick(it) } })
         }
     }
 
     @Composable
-    fun Icons() = Row(Modifier.padding(end = IconsEdge), Arrangement.spacedBy(iconGap)) {
+    fun Icons() = Row(Modifier.padding(end = layout.iconsEdge), Arrangement.spacedBy(iconGap)) {
         IconAction(Res.drawable.ic_settings, "Settings", { colors.palette }, onOpenSettings)
         IconAction(Res.drawable.ic_add, "Add someone", { colors.palette }, onAdd)
     }
 
-    Column(modifier.fillMaxWidth().padding(bottom = lastLineEdge)) {
+    Column(modifier.fillMaxWidth().padding(bottom = layout.lastLine)) {
         Who()
         if (layout.isStacked) {
             Shared(Modifier.padding(end = Edge))
             Row(Modifier.fillMaxWidth().padding(top = IconGap), verticalAlignment = Alignment.CenterVertically) {
-                if (state.isAwayFromNow) BackToNow(colors, isStacked = true, onBackToNow, Modifier.padding(start = Edge))
+                if (state.isAwayFromNow && !layout.isButtonApart) {
+                    BackToNow(colors, isStacked = true, onBackToNow, Modifier.padding(start = layout.edge))
+                }
                 Spacer(Modifier.weight(1f))
                 Icons()
             }
@@ -217,7 +270,7 @@ internal fun BoxScope.TodayUnderRuler(
     onBackToNow: () -> Unit,
 ) {
     if (layout.isStacked) return
-    val modifier = Modifier.align(Alignment.BottomEnd).padding(end = Edge, bottom = lastLineEdge + 56.dp)
+    val modifier = Modifier.align(Alignment.BottomEnd).padding(end = Edge, bottom = layout.lastLine + 56.dp)
     when {
         state.isAwayFromNow -> BackToNow(colors, isStacked = false, onBackToNow, modifier)
         state.showsHint && layout.isHintBeside -> BasicText(
@@ -227,6 +280,19 @@ internal fun BoxScope.TodayUnderRuler(
             color = { colors.palette.text },
         )
     }
+}
+
+/** For a screen wide enough to have it on the last line, at the right of the icons. */
+@Composable
+internal fun BoxScope.BackToNowBesideIcons(
+    state: TodayUiState,
+    colors: TodayColors,
+    layout: BottomLayout,
+    onClick: () -> Unit,
+) {
+    if (!state.isAwayFromNow) return
+    val modifier = Modifier.align(Alignment.BottomEnd).padding(end = Edge, bottom = layout.lastLine)
+    BackToNow(colors, isStacked = false, onClick, modifier)
 }
 
 /** For when it doesn't fit under the ruler: at the end of the list, which has one person in it. */
@@ -254,7 +320,7 @@ private fun backToNowWidth(): Dp {
 
 /** Opens "Who's it for?", and gets the focus back when that closes. */
 @Composable
-private fun WhoCounts(text: String, colors: TodayColors, style: TextStyle, isStacked: Boolean, onClick: () -> Unit) {
+private fun WhoCounts(text: String, colors: TodayColors, style: TextStyle, layout: BottomLayout, onClick: () -> Unit) {
     val inputMode = LocalInputModeManager.current
     val arrow = painterResource(Res.drawable.ic_choose)
     Row(
@@ -262,10 +328,11 @@ private fun WhoCounts(text: String, colors: TodayColors, style: TextStyle, isSta
             // While touching, buttons can't be focused, and a screen reader would start again from the top.
             .focusProperties { canFocus = inputMode.inputMode == InputMode.Touch }
             .focusable()
+            .focusOutline({ colors.palette.text }, inset = 4.dp)
             .clickable(role = Role.Button, onClickLabel = "Choose who it\u2019s for", onClick = onClick)
             .heightIn(min = TouchTarget)
-            .padding(start = Edge, end = 8.dp, bottom = if (isStacked) 0.dp else 5.dp),
-        verticalAlignment = if (isStacked) Alignment.CenterVertically else Alignment.Bottom,
+            .padding(start = layout.edge, end = 8.dp, bottom = if (layout.isStacked) 0.dp else 5.dp),
+        verticalAlignment = if (layout.isStacked) Alignment.CenterVertically else Alignment.Bottom,
     ) {
         BasicText(text, Modifier.weight(1f, fill = false), style = style, color = { colors.palette.text })
         Spacer(
@@ -297,15 +364,16 @@ private fun BottomLine(
     text: String?,
     colors: TodayColors,
     style: TextStyle,
+    edge: Dp,
     modifier: Modifier,
     onClick: (() -> Unit)?,
 ) = Box(modifier.heightIn(min = TouchTarget), contentAlignment = Alignment.CenterStart) {
     if (text == null) return@Box
     Box(
         Modifier
-            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+            .then(if (onClick == null) Modifier else Modifier.focusOutline({ colors.palette.text }, inset = 4.dp).clickable(role = Role.Button, onClick = onClick))
             .heightIn(min = TouchTarget)
-            .padding(start = Edge),
+            .padding(start = edge, end = 8.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (onClick == null) {

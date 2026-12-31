@@ -30,6 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ui.component.Edge
+import ui.component.focusOutline
 import ui.theme.Faded
 import ui.theme.TwilightColors
 import ui.theme.opacity
@@ -96,6 +97,7 @@ private fun SettingName(name: String, colors: TwilightColors, modifier: Modifier
 @Composable
 private fun Choice(label: String, isChosen: Boolean, colors: TwilightColors, onClick: () -> Unit) = Box(
     modifier = Modifier
+        .focusOutline({ colors.text }, corner = 100.dp)
         .clip(CircleShape)
         .selectable(isChosen, role = Role.RadioButton, onClick = onClick)
         .heightIn(min = 48.dp)
@@ -122,6 +124,7 @@ private fun Choice(label: String, isChosen: Boolean, colors: TwilightColors, onC
 internal fun SettingSwitch(name: String, isOn: Boolean, colors: TwilightColors, onChange: (Boolean) -> Unit) = Row(
     modifier = Modifier
         .fillMaxWidth()
+        .focusOutline({ colors.text }, inset = 4.dp)
         .toggleable(isOn, role = Role.Switch, onValueChange = onChange)
         // With large text it's under a list of choices, and needs room above it not to look like one more.
         .heightIn(min = maxOf(RowHeight, with(LocalDensity.current) { nameStyle.fontSize.toDp() } * 2.3f))

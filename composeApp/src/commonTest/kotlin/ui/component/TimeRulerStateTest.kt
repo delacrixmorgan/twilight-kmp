@@ -1,5 +1,7 @@
 package ui.component
 
+import ui.browserMotionScale
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.runtime.MonotonicFrameClock
 import data.daylight.at
 import data.daylight.now
@@ -15,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -185,5 +188,79 @@ class TimeRulerStateTest {
         ruler.stop()
         repeat(100) { ruler.changeGear(16, isStill = true) }
         assertEquals(ZOOMED_OUT_SCALE, ruler.scale)
+    }
+
+    @Test
+    fun `Given a time between quarter hours When stepping Then it goes to the next one that way`() {
+        ruler.jumpTo(now + 5.minutes)
+        ruler.step(1)
+        val later = ruler.shown
+        ruler.jumpTo(now + 5.minutes)
+        ruler.step(-1)
+        assertEquals(15.minutes, later - ruler.shown)
+        assertTrue(now + 5.minutes in ruler.shown..later)
+        assertEquals(0, ruler.shown.epochSeconds % (15 * 60))
+    }
+
+    @Test
+    fun `Given a quarter hour When stepping Then it goes on by as many as asked`() {
+        ruler.step(1)
+        val quarter = ruler.shown
+        ruler.step(1)
+        assertEquals(quarter + 15.minutes, ruler.shown)
+        ruler.step(-4)
+        assertEquals(quarter - 45.minutes, ruler.shown)
+        assertEquals(3, settled.size)
+        assertFalse(ruler.isMoving)
+    }
+
+    @Test
+    fun `Given the end of the ruler When stepping Then it stays there`() {
+        ruler.jumpTo(now + 2.days)
+        ruler.step(4)
+        assertEquals(now + 2.days, ruler.shown)
+    }
+
+    @Test
+    fun `Given a slow trackpad When it stops Then it stays on the exact minute`() = rulerTest {
+        repeat(7) { ruler.scroll(1f) }
+        assertTrue(ruler.isMoving)
+        ruler.stopScrolling(isFast = false)
+        assertFalse(ruler.isMoving)
+        assertEquals(listOf(now + 7.minutes), settled)
+    }
+
+    @Test
+    fun `Given a mouse wheel When it stops Then it goes on to a quarter hour`() = rulerTest {
+        ruler.scroll(60f)
+        ruler.stopScrolling(isFast = true)
+        assertEquals(0, ruler.shown.epochSeconds % (15 * 60))
+        assertEquals(listOf(ruler.shown), settled)
+        assertFalse(ruler.isMoving)
+    }
+
+    @Test
+    fun `Given a finger on the ruler When a wheel turns Then the finger wins`() = rulerTest {
+        ruler.press(0)
+        ruler.scroll(60f)
+        ruler.stopScrolling(isFast = true)
+        assertEquals(now, ruler.shown)
+        assertTrue(ruler.isMoving)
+    }
+
+    @Test
+    fun `Given animations are turned off When gliding somewhere Then it's there at once`() = rulerTest {
+        // A browser is asked instead, and there's no way to turn them off in this one.
+        if (browserMotionScale != null) return@rulerTest
+        val off = object : MotionDurationScale {
+            override val scaleFactor = 0f
+        }
+        withContext(off) {
+            ruler.press(0)
+            ruler.release(-2f)
+            ruler.glideTo(now + 5.hours)
+        }
+        assertEquals(now + 5.hours, ruler.shown)
+        assertEquals(2, moved.size, "Nothing in between")
     }
 }

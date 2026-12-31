@@ -2,6 +2,7 @@ package ui.dashboard.today
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.dp
+import ui.HingeRect
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

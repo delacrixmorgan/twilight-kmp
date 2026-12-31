@@ -20,11 +20,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.withSystemMotion
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.math.sign
 import kotlin.time.Instant
 
 private const val GLIDE_MILLIS = 900
@@ -33,6 +35,7 @@ private val EaseOut = Easing { 1 - (1 - it) * (1 - it) * (1 - it) * (1 - it) }
 /** A finger that leaves the ruler faster than this, in dp per millisecond, flings it. */
 private const val FLING_SPEED = 0.25f
 private const val FLING_SLOWS_IN_MILLIS = 325f
+private const val SCROLL_ENDS_IN_MILLIS = 120
 
 /** A finger that has only just landed is taken to move at a middling speed. */
 private const val FIRST_SPEED = 0.35f
@@ -119,6 +122,32 @@ class TimeRulerState(
     /** @return false if something else moved the ruler on the way */
     suspend fun glideTo(moment: Instant): Boolean =
         animateTo(moment.toEpochMinutes().toDouble(), tween(GLIDE_MILLIS, easing = EaseOut))
+
+    /**
+     * For keys and screen readers.
+     *
+     * @param quarters how many quarter hours to go, where the next one on the way is the first
+     */
+    internal fun step(quarters: Int) {
+        val quarter = QuarterHour.inWholeMinutes
+        val next = if (quarters > 0) shownMinute.floorDiv(quarter) + 1 else -((-shownMinute).floorDiv(quarter) + 1)
+        jumpTo(epochMinutes((next + quarters - quarters.sign) * quarter))
+    }
+
+    /** Moves along with a wheel or a trackpad, until [stopScrolling]. */
+    internal fun scroll(minutes: Float) {
+        if (isHeld) return
+        motion?.cancel()
+        isMoving = true
+        isByHand = true
+        moveTo(position + minutes)
+    }
+
+    /** @param isFast it then goes on to a quarter hour, as after a flick */
+    internal suspend fun stopScrolling(isFast: Boolean) {
+        if (isHeld || motion?.isActive == true) return
+        if (isFast) animateTo(position.toQuarterHour(), tween(SCROLL_ENDS_IN_MILLIS), isByHand = true) else settle()
+    }
 
     internal fun press(uptimeMillis: Long) {
         stoppedByPress = isByHand && motion?.isActive == true
@@ -221,7 +250,9 @@ class TimeRulerState(
         this.isByHand = isByHand
         val arrived = coroutineScope {
             val job = launch {
-                animate(0f, 1f, animationSpec = spec) { share, _ -> moveTo(start + (end - start) * share) }
+                withSystemMotion {
+                    animate(0f, 1f, animationSpec = spec) { share, _ -> moveTo(start + (end - start) * share) }
+                }
             }
             motion = job
             job.join()

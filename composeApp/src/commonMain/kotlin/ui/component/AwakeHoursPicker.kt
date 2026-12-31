@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -312,12 +313,14 @@ private fun AwakeTime(
                     .fillMaxHeight()
                     // All of the line can be tapped, apart from "am" or "pm".
                     .then(if (half == null) Modifier.weight(1f) else Modifier)
+                    .focusOutline({ colors.text })
                     .clickable(
                         interactionSource = null,
                         indication = null,
                         role = Role.Button,
                         onClickLabel = "Type a time",
-                    ) { typed.start(time) },
+                    ) { typed.start(time) }
+                    .clearAndSetSemantics { contentDescription = "$label, $time" },
                 contentAlignment = if (isAtEnd) Alignment.CenterEnd else Alignment.CenterStart,
             ) {
                 BasicText(time.digits, style = timeStyle, color = { colors.text }, softWrap = false)
@@ -342,6 +345,7 @@ private fun AwakeTime(
 private fun Half(half: HalfOfDay, style: TextStyle, colors: TwilightColors, onClick: () -> Unit) = Box(
     modifier = Modifier
         .fillMaxHeight()
+        .focusOutline({ colors.text })
         .clickable(
             interactionSource = null,
             indication = null,

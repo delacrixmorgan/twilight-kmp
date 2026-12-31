@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import ui.withSystemMotion
 
 /** How far up the sheet is, for what's above it to keep clear. */
 @Stable
@@ -32,7 +33,7 @@ class WhoItsForSheetState internal constructor(internal val material: SheetState
     internal suspend fun openUntilSwipedAway() {
         snapshotFlow { material.hasExpandedState }.first { it }
         try {
-            material.expand()
+            withSystemMotion { material.expand() }
         } catch (_: CancellationException) {
             // Someone took hold of it on its way up, unless it has to close again.
             currentCoroutineContext().ensureActive()
@@ -44,7 +45,7 @@ class WhoItsForSheetState internal constructor(internal val material: SheetState
         }.first { it }
     }
 
-    internal suspend fun close() = material.hide()
+    internal suspend fun close() = withSystemMotion { material.hide() }
 }
 
 @Composable

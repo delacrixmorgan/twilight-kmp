@@ -82,6 +82,7 @@ internal fun IconAction(
     Box(
         modifier
             .size(iconTouchSize)
+            .focusOutline({ colors().text }, corner = 100.dp)
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
@@ -108,6 +109,8 @@ internal fun FilledButton(
 ) {
     Box(
         modifier
+            // Around the button, because it's filled with the colour of the line itself in the light theme.
+            .focusOutline({ colors().text }, corner = 100.dp, inset = (-4).dp)
             .clip(CircleShape)
             .drawBehind { drawRect(colors().button) }
             .clickable(role = Role.Button, onClick = onClick)
@@ -155,8 +158,8 @@ internal fun bottomEdge(wanted: Dp): Dp =
 
 /** The way back, above the title. */
 @Composable
-internal fun BackRow(colors: TwilightColors, onBack: () -> Unit) =
-    Box(Modifier.heightIn(min = 56.dp).padding(start = 18.dp)) {
+internal fun BackRow(colors: TwilightColors, modifier: Modifier = Modifier, onBack: () -> Unit) =
+    Box(modifier.heightIn(min = 56.dp).padding(start = 18.dp)) {
         IconAction(Res.drawable.ic_back, "Back", { colors }, onBack)
     }
 

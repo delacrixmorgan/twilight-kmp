@@ -62,6 +62,7 @@ import ui.component.Edge
 import ui.component.FilledButton
 import ui.component.TouchTarget
 import ui.component.bottomEdge
+import ui.component.focusOutline
 import ui.component.iconSize
 import ui.theme.Faded
 import ui.theme.TwilightColors
@@ -180,6 +181,7 @@ private fun DrawScope.drawSheet(colors: TwilightColors, isPanel: Boolean) {
 private fun Handle(colors: () -> TwilightColors, onClose: () -> Unit, modifier: Modifier) = Box(
     modifier
         .size(88.dp, 24.dp)
+        .focusOutline({ colors().text })
         .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClose)
         .semantics { contentDescription = "Close" }
         .drawBehind {
@@ -231,6 +233,7 @@ private fun Hairline(colors: () -> TwilightColors, modifier: Modifier = Modifier
 private fun WhoBox(label: String, beside: String?, isTicked: Boolean, colors: () -> TwilightColors, onClick: () -> Unit) = Row(
     modifier = Modifier
         .fillMaxWidth()
+        .focusOutline({ colors().text }, inset = 2.dp)
         .toggleable(isTicked, role = Role.Checkbox) { onClick() }
         .heightIn(min = TouchTarget)
         .padding(horizontal = Edge),

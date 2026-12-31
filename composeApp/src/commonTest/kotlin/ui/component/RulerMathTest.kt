@@ -145,4 +145,12 @@ class RulerMathTest {
         assertTrue(passesTick(11.0, 9.0, RESTING_SCALE))
         assertFalse(passesTick(11.0, 19.0, RESTING_SCALE))
     }
+
+    @Test
+    fun `Given a speed the wrong way round When letting go Then there's no fling`() {
+        assertEquals(-1.5f, flingSpeed(velocity = -1.5f, lastMove = -8f))
+        assertEquals(1.5f, flingSpeed(velocity = 1.5f, lastMove = 8f))
+        assertEquals(0f, flingSpeed(velocity = 9f, lastMove = -50f))
+        assertEquals(1f, flingSpeed(velocity = 1f, lastMove = 0f), "Nothing to go by")
+    }
 }

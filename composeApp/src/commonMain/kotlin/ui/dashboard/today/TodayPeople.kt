@@ -26,28 +26,43 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import ui.component.Edge
 import ui.component.FilledButton
 import ui.component.fadeOutBelow
+import ui.component.focusOutline
+import ui.rememberAnimationsOff
 import ui.theme.twilightTextStyle
 
 private const val SLIDE_MILLIS = 400
 private val SlideEasing = CubicBezierEasing(0.25f, 1f, 0.35f, 1f)
-private val ColumnMinWidth = 280.dp
 
 /** A list that goes on is faded out by this far above where it's cut off. */
 private val FadeFromBottom = 18.dp
 
-/** @param fadesOut false when it goes on behind a sheet, which already shows that there's more */
+/**
+ * @param middle where the right half of the screen starts, for a list that's wide enough for both
+ * @param startsAt what to keep free above the first row
+ * @param endsAt and under the last
+ * @param fadesOut false when it goes on behind a sheet, which already shows that there's more
+ */
 @Composable
 internal fun TodayPeople(
     people: List<PersonRow>,
     colors: TodayColors,
     onClick: (id: String) -> Unit,
     modifier: Modifier = Modifier,
+    sizes: TodaySizes = TodaySizes.Phone,
+    middle: Dp? = null,
+    startsAt: Dp = if (sizes.isLarge) 20.dp else 12.dp,
+    endsAt: Dp = 0.dp,
     fadesOut: Boolean = true,
 ) {
     val gridState = rememberLazyGridState()
@@ -59,20 +74,23 @@ internal fun TodayPeople(
         }
     }
 
+    val animationsOff = rememberAnimationsOff()
+    val start = sizes.edge - sizes.columnEdge
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(ColumnMinWidth),
+        columns = PeopleColumns(middle?.minus(start), LocalDensity.current.fontScale.coerceAtLeast(1f)),
         modifier = modifier.fadeOutBelow(fromBottom = FadeFromBottom) { fadesOut && gridState.canScrollForward },
         state = gridState,
-        contentPadding = PaddingValues(top = 12.dp),
+        contentPadding = PaddingValues(start = start, top = startsAt, bottom = endsAt),
     ) {
         items(people, key = { it.id }) { person ->
             Person(
                 person = person,
                 colors = colors,
+                sizes = sizes,
                 onClick = onClick,
                 modifier = Modifier.animateItem(
                     fadeInSpec = null,
-                    placementSpec = tween(SLIDE_MILLIS, easing = SlideEasing),
+                    placementSpec = if (animationsOff) null else tween(SLIDE_MILLIS, easing = SlideEasing),
                     fadeOutSpec = null,
                 ),
             )
@@ -80,10 +98,22 @@ internal fun TodayPeople(
     }
 }
 
+/** @see columnWidths */
+private data class PeopleColumns(val middle: Dp?, val textScale: Float) : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> =
+        columnWidths(availableSize, middle?.roundToPx(), density, textScale)
+}
+
 @Composable
-private fun Person(person: PersonRow, colors: TodayColors, onClick: (id: String) -> Unit, modifier: Modifier) {
+private fun Person(
+    person: PersonRow,
+    colors: TodayColors,
+    sizes: TodaySizes,
+    onClick: (id: String) -> Unit,
+    modifier: Modifier,
+) {
     val nameStyle = twilightTextStyle(17, FontWeight.Medium)
-    val timeStyle = twilightTextStyle(50, letterSpacing = -0.04, lineHeight = 1.1)
+    val timeStyle = twilightTextStyle(sizes.people, letterSpacing = -0.04, lineHeight = 1.1)
     val besideStyle = twilightTextStyle(14, FontWeight.Medium)
     val nameColor = ColorProducer {
         colors.palette.text.let { if (person.isAsleep) it.copy(alpha = colors.asleepName) else it }
@@ -92,9 +122,11 @@ private fun Person(person: PersonRow, colors: TodayColors, onClick: (id: String)
     Column(
         modifier
             .fillMaxWidth()
-            .clickable { onClick(person.id) }
-            .heightIn(min = 92.dp)
-            .padding(start = Edge, top = 8.dp, bottom = 8.dp)
+            .focusOutline({ colors.palette.text }, inset = 4.dp)
+            .clickable(role = Role.Button, onClickLabel = "Edit") { onClick(person.id) }
+            .clearAndSetSemantics { contentDescription = person.spoken }
+            .heightIn(min = sizes.rowHeight)
+            .padding(start = sizes.columnEdge, top = 8.dp, end = if (sizes.isLarge) sizes.columnEdge else 0.dp, bottom = 8.dp)
     ) {
         Row {
             BasicText(
@@ -117,10 +149,11 @@ private fun Person(person: PersonRow, colors: TodayColors, onClick: (id: String)
                 softWrap = false,
             )
             val half = person.time.half?.label
+            val grown = sizes.people.toFloat() / TodaySizes.Phone.people
             if (half != null || person.offset != null) {
                 // Level with the top and the bottom of the digits.
                 Column(
-                    modifier = Modifier.heightIn(min = 55.dp).padding(top = 10.dp, bottom = 9.dp),
+                    modifier = Modifier.heightIn(min = 55.dp * grown).padding(top = 10.dp * grown, bottom = 9.dp * grown),
                     verticalArrangement = if (half == null) Arrangement.Bottom else Arrangement.SpaceBetween,
                 ) {
                     half?.let { BasicText(it, style = besideStyle, color = nameColor, softWrap = false) }
@@ -133,8 +166,8 @@ private fun Person(person: PersonRow, colors: TodayColors, onClick: (id: String)
 
 /** Where the list goes until someone is added. */
 @Composable
-internal fun FirstOpen(colors: TodayColors, onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(start = Edge, top = 32.dp, bottom = 16.dp)) {
+internal fun FirstOpen(colors: TodayColors, edge: Dp, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(start = edge, top = 32.dp, bottom = 16.dp)) {
         BasicText(
             text = "Who do you want to keep up with?",
             modifier = Modifier.widthIn(max = 230.dp),

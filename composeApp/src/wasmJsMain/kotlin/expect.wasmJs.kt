@@ -1,3 +1,4 @@
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Storage
@@ -45,5 +46,11 @@ actual fun randomUUID(): String = Uuid.random().toString()
 actual fun getVersionCode(): String = WebAppVersion.CODE
 
 actual fun getVersionName(): String = WebAppVersion.NAME
+
+// Here SegmentTick is the same as SegmentFrequentTick.
+actual val firmTick = HapticFeedbackType.ContextClick
+
+// In CSS pixels. A trackpad gives fewer at a time.
+actual val wheelNotch = 100f
 
 actual val shortLineTrim = LineHeightStyle.Trim.None

@@ -8,6 +8,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import ui.HingeRect
+import ui.windowPosture
 
 sealed interface TodayLayout {
     /** Narrow window: locations and wheel side by side, as on a portrait phone. */
@@ -22,13 +24,6 @@ sealed interface TodayLayout {
     /** Half-opened foldable with a horizontal hinge. Panes are split exactly at the hinge. */
     data class Tabletop(val topPaneHeight: Dp, val hingeHeight: Dp) : TodayLayout
 }
-
-/** Platform-independent hinge description, in window pixels. */
-data class HingeRect(
-    val bounds: Rect,
-    val isVertical: Boolean,
-    val isSeparating: Boolean,
-)
 
 internal const val WIDE_MIN_WIDTH_DP = 600F
 internal const val NON_COMPACT_MIN_HEIGHT_DP = 480F
@@ -95,19 +90,18 @@ fun rememberTodayLayout(rootBoundsInWindow: Rect?): TodayLayout {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val density = LocalDensity.current.density
     val windowSizeClass = adaptiveInfo.windowSizeClass
-    val posture = adaptiveInfo.windowPosture
+    val posture = windowPosture()
 
     // Size classes only expose breakpoint buckets, which are exactly the thresholds used here.
     val widthDp = if (windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)) WIDE_MIN_WIDTH_DP else 0F
     val heightDp = if (windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)) NON_COMPACT_MIN_HEIGHT_DP else 0F
-    val hinges = posture.hingeList.map { HingeRect(bounds = it.bounds, isVertical = it.isVertical, isSeparating = it.isSeparating) }
 
-    return remember(widthDp, heightDp, posture.isTabletop, hinges, rootBoundsInWindow, density) {
+    return remember(widthDp, heightDp, posture, rootBoundsInWindow, density) {
         resolveTodayLayout(
             widthDp = widthDp,
             heightDp = heightDp,
             isTabletop = posture.isTabletop,
-            hinges = hinges,
+            hinges = posture.hinges,
             rootBoundsInWindow = rootBoundsInWindow,
             density = density,
         )

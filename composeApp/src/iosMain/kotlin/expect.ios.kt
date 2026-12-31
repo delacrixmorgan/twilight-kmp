@@ -1,3 +1,4 @@
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -65,5 +66,10 @@ actual fun getVersionCode(): String {
 actual fun getVersionName(): String {
     return NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "Unknown"
 }
+
+// Here SegmentTick is the same as SegmentFrequentTick.
+actual val firmTick = HapticFeedbackType.GestureThresholdActivate
+
+actual val wheelNotch = 1f
 
 actual val shortLineTrim = LineHeightStyle.Trim.None

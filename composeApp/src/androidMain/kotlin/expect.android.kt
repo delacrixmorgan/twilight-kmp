@@ -1,5 +1,6 @@
 import android.content.Context
 import android.text.format.DateFormat
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -40,5 +41,9 @@ actual fun getVersionCode(): String {
 actual fun getVersionName(): String {
     return BuildConfig.VERSION_NAME
 }
+
+actual val firmTick = HapticFeedbackType.SegmentTick
+
+actual val wheelNotch = 1f
 
 actual val shortLineTrim = LineHeightStyle.Trim.Both
